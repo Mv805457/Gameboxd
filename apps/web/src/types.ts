@@ -4,6 +4,12 @@ export type User = {
   displayName: string | null;
   email: string;
   role: string;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  favoriteGenres?: string[];
+  favoritePlatforms?: string[];
+  hasPassword?: boolean;
+  oauthProviders?: string[];
 };
 export type Game = {
   externalId: number;
@@ -88,6 +94,10 @@ export type Profile = UserCard & {
   canView: boolean;
   followStatus: 'PENDING' | 'ACCEPTED' | null;
   isMutual?: boolean;
+  isMuted?: boolean;
+  bannerUrl?: string | null;
+  favoriteGenres?: string[];
+  favoritePlatforms?: string[];
   bio?: string | null;
   createdAt?: string;
   followers?: number;
@@ -100,6 +110,7 @@ export type NotificationPage = {
     readAt: string | null;
     createdAt: string;
     actor: { id: string; username: string; displayName: string | null } | null;
+    data?: Record<string, unknown>;
   }[];
   unreadCount: number;
   nextCursor: string | null;

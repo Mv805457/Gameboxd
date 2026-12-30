@@ -16,6 +16,7 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const Recommendations = lazy(() => import('./pages/Recommendations'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const Feed = lazy(() => import('./pages/Feed'));
+const Journal = lazy(() => import('./pages/Journal'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Settings = lazy(() => import('./pages/Settings'));
 const CollectionsList = lazy(() =>
@@ -96,6 +97,7 @@ function Header() {
           <NavLink to="/library">My library</NavLink>
           {user && <NavLink to="/collections">Collections</NavLink>}
           {user && <NavLink to="/feed">Activity</NavLink>}
+          {user && <NavLink to="/journal">Journal</NavLink>}
           <NavLink to="/people">People</NavLink>
           {user && (
             <NavLink to="/notifications">
@@ -191,6 +193,7 @@ export function App() {
             <Route path="/recommendations" element={<Recommendations />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/feed" element={<Feed />} />
+            <Route path="/journal" element={<Journal />} />
             <Route path="/collections" element={<CollectionsList />} />
             <Route path="/collections/:id" element={<CollectionDetailPage />} />
             <Route path="/settings" element={<Settings />} />

@@ -53,6 +53,19 @@ export default function ProfilePage() {
       navigate('/people');
     },
   });
+  const mute = useMutation({
+    mutationFn: (muted: boolean) =>
+      call(`/users/${profile.data!.id}/mute`, {
+        authenticated: true,
+        method: muted ? 'DELETE' : 'PUT',
+      }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['profile'] }),
+        client.invalidateQueries({ queryKey: ['mutes'] }),
+        client.invalidateQueries({ queryKey: ['feed'] }),
+      ]),
+  });
   if (profile.isPending)
     return (
       <div className="page-wrap loading-page" role="status">
@@ -73,9 +86,18 @@ export default function ProfilePage() {
         <ArrowLeft size={16} /> Back to players
       </Link>
       <div className="profile-card">
+        {person.bannerUrl && (
+          <div className="profile-banner">
+            <img src={person.bannerUrl} alt="Profile banner" />
+          </div>
+        )}
         <div className="profile-card-top">
           <span className="profile-avatar">
-            <UserRound size={35} />
+            {person.avatarUrl ? (
+              <img src={person.avatarUrl} alt={`${person.username} avatar`} />
+            ) : (
+              <UserRound size={35} />
+            )}
           </span>
           <div className="profile-identity">
             <h1>
@@ -128,6 +150,15 @@ export default function ProfilePage() {
                 >
                   Block
                 </button>
+                <button
+                  type="button"
+                  className="button button-ghost button-small"
+                  disabled={mute.isPending}
+                  aria-pressed={Boolean(person.isMuted)}
+                  onClick={() => mute.mutate(Boolean(person.isMuted))}
+                >
+                  {person.isMuted ? 'Unmute' : 'Mute'}
+                </button>
                 <ReportButton targetType="USER" targetId={person.id} />
               </>
             ) : (
@@ -139,9 +170,30 @@ export default function ProfilePage() {
         </div>
         {follow.error && <ErrorNotice message={follow.error.message} />}
         {block.error && <ErrorNotice message={block.error.message} />}
+        {mute.error && <ErrorNotice message={mute.error.message} />}
+        {person.isMuted && (
+          <p className="private-notice">
+            You muted this player. Their activity is hidden from your feed.
+          </p>
+        )}
         {person.canView ? (
           <>
             <p className="profile-bio">{person.bio || 'No bio yet.'}</p>
+            {((person.favoriteGenres?.length ?? 0) > 0 ||
+              (person.favoritePlatforms?.length ?? 0) > 0) && (
+              <div className="profile-favorites">
+                {person.favoriteGenres?.map((genre) => (
+                  <span className="tag" key={`genre-${genre}`}>
+                    {genre}
+                  </span>
+                ))}
+                {person.favoritePlatforms?.map((platform) => (
+                  <span className="tag" key={`platform-${platform}`}>
+                    {platform}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="profile-counts">
               <span>
                 <strong>{person.followers ?? 0}</strong> followers

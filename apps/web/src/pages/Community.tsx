@@ -30,14 +30,43 @@ function ProfileSettings({ profile }: { profile: Profile }) {
   const [displayName, setDisplayName] = useState(profile.displayName ?? '');
   const [bio, setBio] = useState(profile.bio ?? '');
   const [isPrivate, setPrivate] = useState(profile.isPrivate);
+  const [genres, setGenres] = useState((profile.favoriteGenres ?? []).join(', '));
+  const [platforms, setPlatforms] = useState((profile.favoritePlatforms ?? []).join(', '));
+  const [uploadMessage, setUploadMessage] = useState('');
   const update = useMutation({
     mutationFn: () =>
       call('/users/me', {
         authenticated: true,
         method: 'PATCH',
-        body: JSON.stringify({ displayName: displayName || null, bio: bio || null, isPrivate }),
+        body: JSON.stringify({
+          displayName: displayName || null,
+          bio: bio || null,
+          isPrivate,
+          favoriteGenres: genres
+            .split(',')
+            .map((value) => value.trim().toLowerCase())
+            .filter(Boolean),
+          favoritePlatforms: platforms
+            .split(',')
+            .map((value) => value.trim())
+            .filter(Boolean),
+        }),
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['profile'] }),
+  });
+  const upload = useMutation({
+    mutationFn: async ({ field, file }: { field: 'avatar' | 'banner'; file: File }) => {
+      const form = new FormData();
+      form.set('image', file);
+      return call(`/users/me/${field}`, { authenticated: true, method: 'POST', body: form });
+    },
+    onSuccess: async (_data, variables) => {
+      setUploadMessage(`${variables.field === 'avatar' ? 'Avatar' : 'Banner'} updated.`);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['profile'] }),
+        client.invalidateQueries({ queryKey: ['account'] }),
+      ]);
+    },
   });
   return (
     <form
@@ -67,6 +96,22 @@ function ProfileSettings({ profile }: { profile: Profile }) {
           onChange={(event) => setBio(event.target.value)}
         />
       </label>
+      <label>
+        Favorite genres <span className="optional">comma separated slugs, e.g. action, rpg</span>
+        <input
+          value={genres}
+          onChange={(event) => setGenres(event.target.value)}
+          placeholder="action, rpg, indie"
+        />
+      </label>
+      <label>
+        Favorite platforms <span className="optional">comma separated</span>
+        <input
+          value={platforms}
+          onChange={(event) => setPlatforms(event.target.value)}
+          placeholder="PC, PlayStation 5, Switch"
+        />
+      </label>
       <label className="checkbox-label">
         <input
           type="checkbox"
@@ -75,6 +120,36 @@ function ProfileSettings({ profile }: { profile: Profile }) {
         />{' '}
         Private profile · approve new followers
       </label>
+      <div className="settings-upload-row">
+        <label>
+          Avatar image
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) upload.mutate({ field: 'avatar', file });
+            }}
+          />
+        </label>
+        <label>
+          Banner image
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) upload.mutate({ field: 'banner', file });
+            }}
+          />
+        </label>
+      </div>
+      {uploadMessage && (
+        <span className="success-text" role="status">
+          {uploadMessage}
+        </span>
+      )}
+      {upload.error && <ErrorNotice message={upload.error.message} />}
       <button type="submit" className="button button-small" disabled={update.isPending}>
         Save profile
       </button>

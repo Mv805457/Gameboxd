@@ -35,12 +35,36 @@ const copy: Record<Mode, { eyebrow: string; title: string; description: string }
 };
 
 export default function AuthPage({ mode }: { mode: Mode }) {
-  const { call, login } = useAuth();
+  const { call, login, renew } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [providers, setProviders] = useState<{ google: boolean; github: boolean } | null>(null);
+  const oauthResult = params.get('oauth');
+  const oauthCode = params.get('code');
+  useEffect(() => {
+    if (oauthResult !== 'success' || !renew) return;
+    void renew()
+      .then(() => navigate('/library', { replace: true }))
+      .catch(() => setError('OAuth sign-in could not be completed. Please try again.'));
+  }, [oauthResult, renew, navigate]);
+  useEffect(() => {
+    if (mode !== 'login') return;
+    let live = true;
+    void (async () => {
+      try {
+        const result = await call<{ google: boolean; github: boolean }>('/auth/oauth/providers');
+        if (live && result) setProviders(result);
+      } catch {
+        // OAuth buttons stay hidden when the provider list is unavailable.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [mode, call]);
   const {
     register,
     handleSubmit,
@@ -137,6 +161,45 @@ export default function AuthPage({ mode }: { mode: Mode }) {
             <span>.</span>
           </h1>
           <p className="auth-intro">{copy[mode].description}</p>
+          {oauthResult === 'error' && (
+            <ErrorNotice
+              message={
+                oauthCode === 'ACCOUNT_EXISTS_LINK_REQUIRED'
+                  ? 'An account with this email already exists. Sign in with your password, then link this provider in Settings.'
+                  : oauthCode === 'ACCOUNT_ALREADY_LINKED'
+                    ? 'That provider account is already linked to another GameLog user.'
+                    : oauthCode === 'ACCOUNT_SUSPENDED'
+                      ? 'This account is suspended.'
+                      : 'OAuth sign-in did not complete. Please try again.'
+              }
+            />
+          )}
+          {oauthResult === 'success' && (
+            <p className="success-text" role="status">
+              Signed in. Opening your library…
+            </p>
+          )}
+          {providers && (providers.google || providers.github) && (
+            <div className="oauth-buttons">
+              {providers.google && (
+                <a
+                  className="button button-outline full-width"
+                  href="/api/v1/auth/oauth/google/start"
+                >
+                  Continue with Google
+                </a>
+              )}
+              {providers.github && (
+                <a
+                  className="button button-outline full-width"
+                  href="/api/v1/auth/oauth/github/start"
+                >
+                  Continue with GitHub
+                </a>
+              )}
+              <span className="oauth-divider">or use email</span>
+            </div>
+          )}
           {message ? (
             <div className="notice notice-success" role="status">
               <p>{message}</p>

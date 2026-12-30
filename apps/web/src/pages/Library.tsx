@@ -21,6 +21,7 @@ type PlaySession = {
   notes: string | null;
   platform?: string | null;
   progress?: number | null;
+  milestone?: string | null;
 };
 
 function SessionForm({
@@ -43,6 +44,7 @@ function SessionForm({
   const [progress, setProgress] = useState(
     session?.progress !== null && session?.progress !== undefined ? String(session.progress) : '',
   );
+  const [milestone, setMilestone] = useState(session?.milestone ?? '');
   const mutation = useMutation({
     mutationFn: () => {
       const payload: Record<string, unknown> = {
@@ -52,6 +54,7 @@ function SessionForm({
       };
       if (platform.trim()) payload.platform = platform.trim();
       if (progress !== '') payload.progress = Number(progress);
+      if (milestone.trim()) payload.milestone = milestone.trim();
       return call(session ? `/library/sessions/${session.id}` : `/library/${entry.id}/sessions`, {
         authenticated: true,
         method: session ? 'PATCH' : 'POST',
@@ -63,6 +66,7 @@ function SessionForm({
         client.invalidateQueries({ queryKey: ['library'] }),
         client.invalidateQueries({ queryKey: ['summary'] }),
         client.invalidateQueries({ queryKey: ['sessions', entry.id] }),
+        client.invalidateQueries({ queryKey: ['journal'] }),
       ]);
       onClose();
     },
@@ -113,6 +117,15 @@ function SessionForm({
             max="100"
             value={progress}
             onChange={(event) => setProgress(event.target.value)}
+          />
+        </label>
+        <label>
+          Milestone <span className="optional">optional</span>
+          <input
+            maxLength={200}
+            value={milestone}
+            onChange={(event) => setMilestone(event.target.value)}
+            placeholder="e.g. Beat the final boss"
           />
         </label>
       </div>
@@ -184,6 +197,7 @@ function SessionHistory({ entry }: { entry: Entry }) {
                     ? ` · ${session.progress}%`
                     : ''}
                 </span>
+                {session.milestone && <p className="journal-milestone">🏁 {session.milestone}</p>}
                 {session.notes && <p>{session.notes}</p>}
               </div>
               <div>

@@ -13,6 +13,7 @@ const descriptions: Record<string, string> = {
   COMMENT: 'commented on your review.',
   REPLY: 'replied to your comment.',
   MENTION: 'mentioned you.',
+  RELEASE_ALERT: 'is releasing soon from your wishlist.',
 };
 export default function Notifications() {
   const { call, user, loading } = useAuth();
@@ -91,12 +92,24 @@ export default function Notifications() {
               <article className={`notification-row ${item.readAt ? '' : 'unread'}`} key={item.id}>
                 <div>
                   <p>
-                    {item.actor ? (
-                      <Link to={`/people/${item.actor.username}`}>@{item.actor.username}</Link>
+                    {item.kind === 'RELEASE_ALERT' ? (
+                      <>
+                        Wishlist alert: <strong>{String(item.data?.name ?? 'A game')}</strong>{' '}
+                        releases {String(item.data?.releasedAt ?? 'soon')}.{' '}
+                        {item.data?.rawgId ? (
+                          <Link to={`/games/${String(item.data.rawgId)}`}>View game</Link>
+                        ) : null}
+                      </>
                     ) : (
-                      'A player'
-                    )}{' '}
-                    {descriptions[item.kind] ?? 'sent an update.'}
+                      <>
+                        {item.actor ? (
+                          <Link to={`/people/${item.actor.username}`}>@{item.actor.username}</Link>
+                        ) : (
+                          'A player'
+                        )}{' '}
+                        {descriptions[item.kind] ?? 'sent an update.'}
+                      </>
+                    )}
                   </p>
                   <span>{new Date(item.createdAt).toLocaleString()}</span>
                 </div>

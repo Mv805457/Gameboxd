@@ -20,6 +20,8 @@ const actions: Record<string, string> = {
   REVIEW_PUBLISHED: 'reviewed',
   COLLECTION_CREATED: 'created a collection',
   FAVORITE_ADDED: 'favorited',
+  RATING_SUBMITTED: 'rated',
+  GAMEPLAY_MILESTONE: 'hit a milestone in',
 };
 export default function Feed() {
   const { call, user, loading } = useAuth();
