@@ -6,6 +6,12 @@
   "outputDirectory": "apps/web/dist",
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "gameboxd-mv805457\\.vercel\\.app" }],
+      "destination": "https://gameboxd-plum.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "gameboxd-mv805457\\.vercel\\.app" }],
       "destination": "https://gameboxd-plum.vercel.app/:path*",
