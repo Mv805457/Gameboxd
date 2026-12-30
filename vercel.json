@@ -2,9 +2,21 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "corepack enable && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @gamelog/web build",
+  "buildCommand": "VITE_SOCKET_URL=https://gameboxd-api-mv805457.onrender.com pnpm --filter @gamelog/web build",
   "outputDirectory": "apps/web/dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gameboxd-mv805457\\.vercel\\.app" }],
+      "destination": "https://gameboxd-plum.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://gameboxd-api-mv805457.onrender.com/api/:path*"
+    },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
