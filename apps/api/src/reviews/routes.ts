@@ -39,9 +39,11 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
     const { ratingHalf, body, spoiler } = input;
     const review = await db.$transaction(async (tx) => {
       const where = { userId_gameId: { userId: req.auth!.userId, gameId: game.id } };
-      const previous = await tx.review.findUnique({ where, select: { id: true } });
       const saved = await tx.review.upsert({ where, create: { userId: req.auth!.userId, gameId: game.id, ratingHalf, body, spoiler }, update: { ratingHalf, body, spoiler } });
-      if (!previous) await tx.activityEvent.create({ data: { userId: req.auth!.userId, reviewId: saved.id, kind: 'REVIEW_PUBLISHED', visibility: 'PUBLIC', data: {} } });
+      await tx.activityEvent.createMany({
+        data: [{ userId: req.auth!.userId, reviewId: saved.id, kind: 'REVIEW_PUBLISHED', visibility: 'PUBLIC', data: {} }],
+        skipDuplicates: true,
+      });
       return saved;
     });
     res.json({ data: review });
