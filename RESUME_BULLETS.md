@@ -9,7 +9,8 @@ Every number below is verified directly against this repository. Do not add unve
 | Documented OpenAPI paths / operations | 62 paths, 76 HTTP operations | `pnpm --filter @gamelog/api exec tsx -e "import { openapi } from './src/openapi'; const p = Object.keys(openapi.paths); console.log({ paths: p.length, ops: p.reduce((n, k) => n + Object.keys((openapi.paths as Record<string, object>)[k]).length, 0) })"` |
 | Prisma schema models | 20 models, 4 migrations | Inspect `apps/api/prisma/schema.prisma` and `apps/api/prisma/migrations/` |
 | API unit + PostgreSQL integration tests | 20 passed (5 files) | Set `TEST_DATABASE_URL` to local `*_test` DB and run `pnpm test:coverage` |
-| Core backend V8 coverage (`vitest.config.ts`) | 85.32% stmts / 69.9% branches / 89.01% funcs / 91.25% lines | `pnpm test:coverage` |
+| Core backend V8 coverage (`vitest.config.ts`: auth, security, library, reviews, social, notifications, realtime, recommendations, analytics) | 85.32% stmts / 69.9% branches / 89.01% funcs / 91.25% lines | `pnpm test:coverage` |
+| Whole-API V8 coverage (`src/**/*.ts` excluding `*.test.ts`, `types.d.ts`) | 74.3% stmts / 57.16% branches / 77.09% funcs / 80.8% lines | `pnpm --filter @gamelog/api exec vitest run --coverage --coverage.include="src/**/*.ts" --coverage.exclude="**/*.test.ts" --coverage.exclude="src/types.d.ts"` |
 | Web component tests | 2 passed (2 files) | `pnpm --filter @gamelog/web test` |
 | Playwright E2E journey | 1 passed (21.0s, synthetic test catalogue + Mailpit) | `pnpm test:e2e` |
 | Production build & quality gates | `typecheck`, `lint`, `build` passed | `pnpm typecheck && pnpm lint && pnpm build` |
@@ -20,7 +21,7 @@ Every number below is verified directly against this repository. Do not add unve
 
 - **Engineered GameLog**, a full-stack social gaming platform (React 19, TypeScript, Express 5, Prisma, PostgreSQL, Redis, Socket.IO) exposing 76 versioned OpenAPI operations across 20 normalized database models for libraries, play sessions, reviews, collections, social feeds, analytics, and RBAC moderation.
 - **Implemented session-backed authentication and concurrency controls** using Argon2id hashing, 15-minute in-memory JWTs, rotating HttpOnly refresh cookies with replay revocation, optimistic locking (`409 STALE_OR_MISSING`), `Serializable` follow/block transactions, and `RepeatableRead` review/export snapshots.
-- **Built Redis cache-aside caching, real-time notifications, and automated testing**, achieving 85.32% statement / 91.25% line coverage across core API modules with 20 passing Vitest/Supertest tests, 2 React Testing Library tests, and an end-to-end Playwright + Mailpit browser journey.
+- **Built Redis cache-aside caching, real-time notifications, and automated testing**, achieving 85.32% statement coverage on core API modules (74.3% whole-API) with 20 passing Vitest/Supertest tests, 2 React Testing Library tests, and an end-to-end Playwright + Mailpit browser journey.
 
 ---
 
@@ -37,7 +38,7 @@ Every number below is verified directly against this repository. Do not add unve
 ## Role-Tailored Versions
 
 ### Backend-Focused
-> Built the GameLog REST + WebSocket API (Node.js, Express 5, TypeScript, Prisma, PostgreSQL, Redis, Socket.IO) with 76 documented OpenAPI operations and 20 relational models. Implemented Argon2id auth with rotating refresh cookies and replay detection, RBAC moderation with immutable audit logs, optimistic concurrency on library writes, Redis cache-aside singleflight caching, and an automated Vitest/Supertest suite achieving 85.32% statement coverage across core modules.
+> Built the GameLog REST + WebSocket API (Node.js, Express 5, TypeScript, Prisma, PostgreSQL, Redis, Socket.IO) with 76 documented OpenAPI operations and 20 relational models. Implemented Argon2id auth with rotating refresh cookies and replay detection, RBAC moderation with immutable audit logs, optimistic concurrency on library writes, Redis cache-aside singleflight caching, and an automated Vitest/Supertest suite achieving 85.32% statement coverage on core modules (74.3% whole-API).
 
 ### Full-Stack-Focused
 > Architected and built GameLog, a React 19 + Express 5 + PostgreSQL social gaming journal with code-split TypeScript pages, TanStack Query optimistic updates, Recharts analytics, real-time Socket.IO notification hints, custom public/private collections, review sorting, and an RBAC moderation console. Verified end-to-end with Playwright against isolated PostgreSQL and Mailpit services.
