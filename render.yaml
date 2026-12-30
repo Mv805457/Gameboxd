@@ -1,0 +1,147 @@
+# Render Blueprint for GameLog API, background worker, and optional static web.
+# Deploy from Render Dashboard -> Blueprints -> New Blueprint Instance.
+# Secret values (sync: false) must be entered in the Render dashboard.
+# Check current plan limits before applying: https://render.com/docs/free
+services:
+  - type: web
+    name: gamelog-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/v1/ready
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @gamelog/api exec prisma generate &&
+      pnpm --filter @gamelog/api build
+    startCommand: >-
+      cd apps/api &&
+      npx prisma migrate deploy &&
+      node dist/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 3001
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: RAWG_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        value: 'true'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: gamelog
+      - key: RELEASE_ALERT_DAYS
+        value: '7'
+
+  # BullMQ worker. Render background workers are a paid service type on the
+  # checked documentation; remove this service if you stay strictly on free
+  # instances and run the worker on a machine you control or omit schedules.
+  - type: worker
+    name: gamelog-worker
+    runtime: node
+    region: singapore
+    plan: starter
+    branch: main
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @gamelog/api exec prisma generate &&
+      pnpm --filter @gamelog/api build
+    startCommand: node apps/api/dist/worker.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        fromService:
+          type: web
+          name: gamelog-api
+          envVarKey: ACCESS_TOKEN_SECRET
+      - key: RAWG_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        value: 'true'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: RELEASE_ALERT_DAYS
+        value: '7'
+
+  # Optional free static frontend served by Render instead of Vercel. Use this
+  # when the same-origin WebSocket path must be proxied to the API without an
+  # extra custom domain: set a rewrite rule /* -> https://<gamelog-api>.onrender.com/:splat
+  # for /api/* only, or put both behind one custom domain on Cloudflare.
+  - type: web
+    name: gamelog-web
+    runtime: static
+    branch: main
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @gamelog/web build
+    staticPublishPath: ./apps/web/dist
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://gamelog-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

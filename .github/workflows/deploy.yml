@@ -1,0 +1,103 @@
+name: Deploy (manual, requires approval)
+
+# This workflow is prepared but has never run against real infrastructure.
+# It requires the repository secrets listed in docs/DEPLOYMENT_CHECKLIST.md and
+# the protected GitHub environment named "production".
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_frontend:
+        description: 'Deploy web to Vercel'
+        type: boolean
+        default: true
+      deploy_backend:
+        description: 'Trigger Render API and worker deploys'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm build
+
+  deploy-backend:
+    needs: verify
+    if: inputs.deploy_backend
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - name: Trigger Render API deploy
+        env:
+          HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+        run: |
+          test -n "$HOOK"
+          curl --fail --silent --show-error --request POST "$HOOK"
+      - name: Trigger Render worker deploy
+        env:
+          HOOK: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$HOOK" ]; then
+            curl --fail --silent --show-error --request POST "$HOOK"
+          else
+            echo "RENDER_WORKER_DEPLOY_HOOK is not set; skipping worker deploy"
+          fi
+      - name: Wait for readiness
+        env:
+          API_BASE: ${{ secrets.PRODUCTION_API_BASE_URL }}
+        run: |
+          test -n "$API_BASE"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$API_BASE/api/v1/ready" | grep -q '"status":"ready"'; then
+              echo "API is ready"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "API did not become ready in time" >&2
+          exit 1
+
+  deploy-frontend:
+    needs: verify
+    if: inputs.deploy_frontend
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          test -n "$VERCEL_TOKEN"
+          pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+          pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"

@@ -31,6 +31,7 @@ services:
       SMTP_PORT: 1025
       MAIL_FROM: GameLog <noreply@example.test>
       REDIS_URL: redis://redis:6379
+      UPLOAD_DIR: /app/apps/api/.local/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +46,39 @@ services:
           'node',
           '-e',
           "fetch('http://localhost:3001/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node', 'dist/worker.js']
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      WEB_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgresql://gamelog:gamelog@postgres:5432/gamelog?schema=public
+      DIRECT_URL: postgresql://gamelog:gamelog@postgres:5432/gamelog?schema=public
+      ACCESS_TOKEN_SECRET: local-development-only-change-this-secret-please
+      RAWG_API_KEY: ${RAWG_API_KEY:-}
+      REDIS_URL: redis://redis:6379
+      WORKER_PORT: 3002
+      RELEASE_ALERT_DAYS: 7
+      UPLOAD_DIR: /app/apps/api/.local/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
