@@ -1,0 +1,96 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gamelog
+          POSTGRES_PASSWORD: gamelog
+          POSTGRES_DB: gamelog_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gamelog -d gamelog_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ['1025:1025', '8025:8025']
+    env:
+      DATABASE_URL: postgresql://gamelog:gamelog@localhost:5432/gamelog_test?schema=public
+      DIRECT_URL: postgresql://gamelog:gamelog@localhost:5432/gamelog_test?schema=public
+      TEST_DATABASE_URL: postgresql://gamelog:gamelog@localhost:5432/gamelog_test?schema=public
+      ACCESS_TOKEN_SECRET: ci-only-secret-with-more-than-thirty-two-characters
+      WEB_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm --filter @gamelog/api exec prisma validate
+      - run: pnpm db:deploy
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+      - run: pnpm --filter @gamelog/web test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - run: pnpm build
+      - run: pnpm audit --audit-level high
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t gamelog-api:ci .
+      - name: Build web image
+        run: docker build -f apps/web/Dockerfile -t gamelog-web:ci .
+      - name: Scan API image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: gamelog-api:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+      - name: Scan web image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: gamelog-web:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: apps/api/coverage/
+          if-no-files-found: ignore
