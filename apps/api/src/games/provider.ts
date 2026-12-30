@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { config } from '../config';
 import { AppError } from '../errors';
 
-const safeString = z.string().nullable().optional();
+const safeString = z.string().nullish();
 const rawGame = z.object({
   id: z.number().int().positive(),
   name: z.string(),
@@ -10,27 +10,25 @@ const rawGame = z.object({
   background_image: safeString,
   background_image_additional: safeString,
   released: safeString,
-  rating: z.number().nullable().optional(),
+  rating: z.number().nullish(),
   description_raw: safeString,
   website: safeString,
-  genres: z.array(z.object({ id: z.number(), name: z.string(), slug: z.string() })).optional(),
+  genres: z.array(z.object({ id: z.number(), name: z.string(), slug: z.string() })).nullish(),
   platforms: z
     .array(z.object({ platform: z.object({ id: z.number(), name: z.string() }) }))
-    .nullable()
-    .optional(),
-  developers: z.array(z.object({ name: z.string() })).optional(),
-  publishers: z.array(z.object({ name: z.string() })).optional(),
-  tags: z.array(z.object({ id: z.number(), name: z.string(), slug: z.string() })).optional(),
-  screenshots: z.array(z.object({ id: z.number(), image: z.string() })).optional(),
+    .nullish(),
+  developers: z.array(z.object({ name: z.string() })).nullish(),
+  publishers: z.array(z.object({ name: z.string() })).nullish(),
+  tags: z.array(z.object({ id: z.number(), name: z.string(), slug: z.string() })).nullish(),
+  screenshots: z.array(z.object({ id: z.number(), image: z.string() })).nullish(),
   stores: z
     .array(
       z.object({
-        id: z.number(),
         store: z.object({ id: z.number(), name: z.string() }),
         url: safeString,
       }),
     )
-    .optional(),
+    .nullish(),
 });
 
 export type GameData = {

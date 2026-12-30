@@ -91,6 +91,41 @@ describe('RAWG provider', () => {
     });
   });
 
+  it('keeps search matches with incomplete optional catalogue metadata', async () => {
+    config.RAWG_API_KEY = 'unit-test-key';
+    const provider = createRawgProvider();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json({
+        count: 2,
+        next: null,
+        results: [
+          { id: 1, name: 'Portal', stores: null, genres: null, tags: null },
+          {
+            id: 2,
+            name: 'Portal 2',
+            platforms: null,
+            stores: [{ store: { id: 1, name: 'Steam' } }],
+          },
+        ],
+      }),
+    );
+    const page = await provider.list({ search: 'Portal' });
+    expect(page.results).toMatchObject([
+      { externalId: 1, genres: [], stores: [], tags: [] },
+      { externalId: 2, platforms: [], stores: [{ id: 1, name: 'Steam', url: null }] },
+    ]);
+  });
+
+  it('still rejects search matches without a valid game identifier', async () => {
+    config.RAWG_API_KEY = 'unit-test-key';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json({ count: 1, next: null, results: [{ name: 'Missing id' }] }),
+    );
+    await expect(createRawgProvider().list({ search: 'Portal' })).rejects.toMatchObject({
+      code: 'GAME_PROVIDER_INVALID_RESPONSE',
+    });
+  });
+
   it('maps list/detail responses, retries 5xx, and handles 404 and invalid payloads', async () => {
     config.RAWG_API_KEY = 'unit-test-key';
     const provider = createRawgProvider();
