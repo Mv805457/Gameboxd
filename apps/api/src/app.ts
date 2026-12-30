@@ -75,7 +75,8 @@ export function createApp(
   );
   app.use(express.json({ limit: '32kb' }));
   app.use(cookieParser());
-  app.use('/api/v1', (req, _res, next) => {
+  app.use('/api/v1', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('X-GameLog-Request') !== '1') {
       return next(new AppError(403, 'CSRF_CHECK_FAILED', 'Request could not be verified.'));
     }
@@ -104,7 +105,7 @@ export function createApp(
     }
     const redis = cache ? await cache.ping() : 'disabled';
     let worker = 'disabled';
-    if (cache) {
+    if (config.WORKER_ENABLED === 'true' && cache) {
       const beat = await cache.get<{ at: number }>('gamelog:worker:heartbeat');
       worker = beat && Date.now() - beat.at < 60_000 ? 'connected' : 'unavailable';
     }

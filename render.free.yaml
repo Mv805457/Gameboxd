@@ -1,0 +1,39 @@
+# Select this non-default Blueprint path when creating the Render Blueprint.
+# No worker, database, or paid resources are provisioned here.
+services:
+  - type: web
+    name: gamelog-api-free
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeployTrigger: 'off'
+    healthCheckPath: /api/v1/ready
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @gamelog/api exec prisma generate &&
+      pnpm --filter @gamelog/api build
+    startCommand: node apps/api/dist/server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.2
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: RAWG_API_KEY
+        sync: false
+      - key: WORKER_ENABLED
+        value: 'false'

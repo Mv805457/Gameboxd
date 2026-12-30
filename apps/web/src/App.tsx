@@ -31,7 +31,7 @@ function RealtimeBridge() {
   const client = useQueryClient();
   useEffect(() => {
     if (!accessToken) return;
-    const socket = io({
+    const socket = io(import.meta.env.VITE_SOCKET_URL || undefined, {
       path: '/api/v1/socket.io',
       transports: ['websocket'],
       auth: { token: accessToken },

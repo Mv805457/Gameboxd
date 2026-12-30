@@ -11,6 +11,7 @@ const environment = z.object({
   ACCESS_TOKEN_SECRET: z.string().min(32),
   RAWG_API_KEY: z.string().optional(),
   TEST_CATALOG: z.enum(['true', 'false']).default('false'),
+  RESEND_API_KEY: z.string().optional(),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().default(1025),
   SMTP_USER: z.string().optional(),
@@ -48,3 +49,10 @@ if (
 }
 if (config.TEST_CATALOG === 'true' && config.NODE_ENV !== 'test')
   throw new Error('The synthetic catalogue is available only in test mode');
+
+if (config.NODE_ENV === 'production' && !config.RESEND_API_KEY) {
+  throw new Error('RESEND_API_KEY is required in production');
+}
+if (config.NODE_ENV === 'production' && config.MAIL_FROM.includes('example.test')) {
+  throw new Error('MAIL_FROM must use a verified sending domain in production');
+}
