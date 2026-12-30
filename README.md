@@ -1,64 +1,121 @@
 # GameLog
 
-GameLog is an in-progress social gaming journal. Its working vertical slice lets players verify an account, explore a RAWG-backed catalogue, maintain a library, record play sessions, write reviews and comments, follow people, and receive persistent notifications. This repository is not yet the complete production application described in `PROJECT_PLAN.md`.
+GameLog is a social gaming journal built as a production-style portfolio project: React 19 + TypeScript + Vite on the front, Express 5 + Prisma + PostgreSQL on the back, Redis cache, BullMQ worker, Socket.IO notifications, and a Docker-based local stack.
 
-## Current capabilities
+Local development, tests, screenshots, benchmarks, and deployment blueprints are complete. **Public deployment is prepared but not performed** because hosting accounts, provider credentials, and deployment authorization are not available in this workspace.
 
-- Email/password registration, verification, resend, login, password reset, change password, active session listing/revocation, account deletion, rotating refresh sessions with replay detection, logout, and logout-all.
-- Server-side RAWG discovery and game details with timeout, retry, in-flight deduplication, optional Redis cache-aside caching, background artwork, tags, screenshots, store links, similar-games suggestions, and search/category state in the URL. A RAWG API key is required for live catalogue data.
-- Personal library with 7 statuses, optimistic concurrency (`version`), search, sorting, bulk status updates, editable details (platform, notes, start/completed dates, replay count), play session logging/editing/deletion, and totals derived directly from session rows.
-- Custom collections (`PRIVATE`, `FOLLOWERS`, `PUBLIC`) with shareable URLs, add/remove games from game detail pages, and visibility/block enforcement.
-- Reviews in half-star steps with sorting (`recent`, `liked`, `highest`, `lowest`), filters (minimum rating, spoiler mode, friends-only), spoiler reveal, idempotent helpful votes, comments, replies, and `@mention` notifications.
-- Profile privacy, user search, follow requests, mutual follow indicator, followers/following endpoints, blocking, cursor-paginated activity feed, and a persistent notification inbox with authenticated Socket.IO hints.
-- Content-based recommendation engine (genre cosine similarity + diversity penalty + evidence-backed explanations) and a clearly labeled synthetic evaluation script.
-- Timezone-aware analytics dashboard (summary stats, backlog/dropped counts, favorite genres, most-played platforms and games, review activity, Recharts monthly hours, daily activity heatmap, rating distribution) plus JSON and formula-safe CSV exports.
-- Protected moderation & admin console (`/admin`) for reports queue, user suspension/restoration, content removal, overview counts, and immutable audit logs.
-- PostgreSQL constraints and migrations (20 models, 4 migrations), idempotent cleanup job (`jobs:cleanup`), seed script (`db:seed`), local Mailpit, Docker images, OpenAPI 3.0.3 spec, and Swagger UI.
+## Screenshots (actual app captures)
 
-Remaining gaps include OAuth (Google/GitHub), avatar/banner uploads, notification preferences/release alerts, mute users, favorite genres/platforms on profiles, calendar/journal view, multi-instance Socket.IO Redis adapter, cross-tab refresh coordination (Web Locks), full discovery filter UI, recommendation signal expansion/real-user evaluation, distributed rate limiting, k6 load benchmarks, verified remote CI, and public deployment. See `TASKS.md` and `PROJECT_STATE.md` for honest status. No live demo or real-user metrics are claimed.
+All screenshots were captured by `scripts/ui-audit.mjs` against the local app with seeded test data. Full set: 16 pages × 6 viewports in `docs/screenshots/` (96 PNGs). Audit report: `docs/UI_AUDIT.md`.
 
-## Run locally with Docker
+| Discover                                                 | Game details                                                    |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| ![Discover page](docs/screenshots/discover-1440x900.png) | ![Game details page](docs/screenshots/game-detail-1440x900.png) |
 
-Requirements: Docker Engine with Compose, a RAWG API key for live catalogue data, and free local ports 5173, 55432, 56379, 1025 and 8025. The Compose configuration is for local development only; its passwords and token secret are deliberately non-production values.
+| Library                                                | Journal                                                         |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| ![Library page](docs/screenshots/library-1440x900.png) | ![Journal calendar page](docs/screenshots/journal-1440x900.png) |
 
-```powershell
-Copy-Item .env.example .env
-# Set RAWG_API_KEY in .env; leave it blank to inspect the rest of the app.
-docker compose up --build
+| Analytics                                                       | Recommendations                                                        |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Analytics dashboard](docs/screenshots/analytics-1440x900.png) | ![Recommendations page](docs/screenshots/recommendations-1440x900.png) |
+
+| Feed                                                 | Settings                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------- |
+| ![Activity feed](docs/screenshots/feed-1440x900.png) | ![Settings page](docs/screenshots/settings-1440x900.png) |
+
+Mobile examples: `docs/screenshots/discover-375x812.png`, `docs/screenshots/library-390x844.png`.
+
+## Features
+
+- **Auth and account**: email/password registration with Argon2id, email verification, resend, forgot/reset password, login, logout, logout-all, refresh rotation with replay detection, session listing/revocation, change password, account deletion (password or OAuth reauth), username availability, Google/GitHub OAuth login/link/reauth (mock-tested; live keys required), avatar and banner upload (Cloudinary or local fallback).
+- **Profiles and preferences**: bio, private profiles, favorite genres/platforms, notification preferences, mute/block/follow with private follow requests, followers/following lists, mutual indicator, user search.
+- **Discovery**: server-side RAWG proxy with timeout/retry/in-flight dedupe/optional Redis cache, advanced filters (rating range, developer, publisher, tags, dates, ordering), autocomplete, saved searches, search history, URL-synced filters, similar games, game details with metadata fallbacks.
+- **Library and journal**: 7 statuses, half-star ratings, favorites, notes, platform, start/completion dates, replay count, visibility, optimistic version concurrency, bulk status updates, sorting/filtering/search; play sessions with progress, milestones, editing/deleting; daily journal and calendar view with timezone handling.
+- **Reviews and collections**: half-star reviews, spoiler flags, sorting/filtering (rating, spoilers, friends), helpful likes, threaded comments, `@mention` notifications; custom collections with `PRIVATE`/`FOLLOWERS`/`PUBLIC` visibility and shareable URLs.
+- **Social and realtime**: cursor-paginated feed enforcing privacy/blocks/mutes/suspension; persisted notifications with dedupe, unread count, mark read/read-all, preference-aware creation, release alerts; authenticated Socket.IO hints with session/user revocation disconnect.
+- **Recommendations**: multi-feature vectors (genres, tags, platforms, developers), profile favorites, collaborative co-occurrence boost, diversity re-ranking, evidence-backed explanations, cold-start handling; synthetic evaluation script (clearly labelled).
+- **Analytics**: summary metrics, timezone-aware daily/monthly activity, streaks, rating distribution, Recharts charts with accessible tables, JSON and formula-safe CSV export.
+- **Moderation/admin**: reports queue, user suspension/restoration, content removal, overview and job-run monitoring, immutable audit logs, protected `/admin` UI.
+- **Background jobs**: BullMQ worker with repeatable release alerts, cleanup, analytics snapshot, recommendation count, job tracking (`JobRun`), retries/backoff, health endpoint and Redis heartbeat, graceful shutdown.
+- **Engineering**: 20 Prisma models, 7 migrations, 58 API tests, 24 web tests, 11 Playwright E2E tests, core coverage 95.62% statements / 86.93% branches (latest local run — re-run to confirm), Docker Compose stack, CI workflow, Render/Vercel blueprints, manual deploy workflow.
+
+## Quick start with Docker
+
+Requirements: Docker Engine with Compose (on Windows this may mean WSL Ubuntu), free ports 5173, 55432, 56379, 1025, 8025. Compose values are development-only.
+
+```bash
+cp .env.example .env   # optional: set RAWG_API_KEY for live catalogue
+docker compose up --build -d
+docker compose ps
+curl http://localhost:5173/api/v1/ready
 ```
 
-On WSL Ubuntu or Linux, use `cp .env.example .env` followed by `docker compose up --build`. If Docker is only available inside WSL, run `wsl -d Ubuntu-24.04 -- docker compose up --build` from this checkout. Open <http://localhost:5173>; local emails appear at <http://localhost:8025>. Swagger UI is at <http://localhost:5173/api/v1/docs/>. The database is stored in a named Docker volume; stopping containers does not delete it. Do not run `docker compose down -v` unless you have deliberately backed up and want to delete local data.
+Open <http://localhost:5173>; local emails at <http://localhost:8025>; Swagger UI at <http://localhost:5173/api/v1/docs/>. Database data lives in the named volume `gamelog-postgres`; `docker compose down -v` deletes it.
+
+From Windows PowerShell with Docker in WSL:
+
+```powershell
+wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Users/madha/Downloads/Gamesboxd/Gamesboxd && docker compose up --build -d'
+```
 
 ## Run without app containers
 
-Install Node.js 22.12+ and pnpm 10.34.9. Start PostgreSQL, Redis and Mailpit with `docker compose up -d postgres redis mailpit`, or provide equivalent local services. From the repository root:
+Install Node 22.12+ and pnpm 10.34.9. Start `postgres`, `redis`, `mailpit` from Compose, then:
 
-```powershell
-Copy-Item .env.example apps/api/.env
+```bash
+cp .env.example apps/api/.env
 pnpm install --frozen-lockfile
 pnpm db:generate
 pnpm db:deploy
-pnpm dev
+pnpm dev                 # API :3001 + web :5173
+pnpm --filter @gamelog/api worker   # optional worker on :3002 (needs REDIS_URL)
 ```
-
-For WSL/Linux, replace `Copy-Item` with `cp`. The web dev server proxies `/api` to the API on port 3001. Add `RAWG_API_KEY` to `apps/api/.env` and restart the API to use live discovery. The example database URL points to the Compose PostgreSQL instance on port 55432. Use a unique random `ACCESS_TOKEN_SECRET` outside local development.
 
 ## Verify
 
-```powershell
-pnpm typecheck
-pnpm lint
+```bash
 pnpm format:check
+pnpm lint
+pnpm typecheck
 pnpm build
+pnpm test:coverage        # requires local *_test PostgreSQL and TEST_DATABASE_URL
+pnpm --filter @gamelog/web test
+pnpm test:e2e             # requires Mailpit and free ports 3101/5174
 pnpm audit --audit-level high
 ```
 
-Integration and browser tests require a **separate local database** whose name ends in `_test`. Create it without modifying existing databases, apply migrations to it, then set `TEST_DATABASE_URL`. The integration tests deliberately reject non-local hosts and database names without that suffix. Mailpit is required for the browser journey. See `docs/TESTING.md` for exact PowerShell and Linux commands. The browser test uses a clearly labeled synthetic catalogue and never calls RAWG.
+See `docs/TESTING.md` for exact environment variables and test scope. Integration tests refuse non-local URLs and database names not ending in `_test`.
 
-## Architecture and learning
+## Documentation
 
-The React/TypeScript client calls an Express/TypeScript API under `/api/v1`. PostgreSQL is authoritative; the web client keeps access tokens in memory and the API stores digests of rotating refresh tokens. Redis is an optional cache-aside cache for external RAWG catalogue calls (including similar games); the API falls back gracefully when Redis is unavailable. `ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/AUTHENTICATION.md`, and `GAMELOG_MASTER_GUIDE.md` explain the implemented design and its limitations.
+| Document                        | Contents                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `docs/ARCHITECTURE.md`          | Components, request lifecycle, module boundaries, concurrency, deployment view |
+| `docs/SYSTEM_DESIGN.md`         | Design tradeoffs and 1k–1M scaling path                                        |
+| `docs/API.md`                   | Endpoint families, conventions, examples                                       |
+| `docs/AUTHENTICATION.md`        | Password, session, refresh rotation, OAuth, reauth deletion                    |
+| `docs/DATABASE.md`              | ER diagram, constraints, indexes, isolation, EXPLAIN                           |
+| `docs/CACHING.md`               | Cache keys, TTLs, singleflight, degradation                                    |
+| `docs/RECOMMENDATION_ENGINE.md` | Math, signals, evaluation, limitations                                         |
+| `docs/BACKGROUND_JOBS.md`       | Queues, schedules, idempotency, worker health                                  |
+| `docs/PERFORMANCE.md`           | Benchmarks, outlier investigation, EXPLAIN, scaling                            |
+| `docs/SECURITY.md`              | Controls and gaps                                                              |
+| `docs/TESTING.md`               | Test layers, commands, coverage, E2E scenarios                                 |
+| `docs/UI_AUDIT.md`              | Screenshot audit and responsive fixes                                          |
+| `docs/CI_CD.md`                 | GitHub Actions workflows and secrets                                           |
+| `docs/DEPLOYMENT_CHECKLIST.md`  | Step-by-step Render/Vercel/Neon/Upstash/Cloudinary setup                       |
+| `docs/BACKUP_AND_RECOVERY.md`   | Backup, restore drills, rollback                                               |
+| `docs/TROUBLESHOOTING.md`       | Common failures and fixes                                                      |
+| `docs/ACCEPTANCE_AUDIT.md`      | Requirement-by-requirement audit against `docs/SPEC.md`                        |
+| `GAMELOG_MASTER_GUIDE.md`       | Beginner-to-advanced learning guide with file references                       |
+| `GAMELOG_INTERVIEW_PREP.md`     | 160 project-specific Q&As + 30s/60s/2m/5m explanations                         |
+| `RESUME_BULLETS.md`             | Verified metrics and tailored bullets                                          |
 
-## Safety and status
+## Status and limits
 
-Never commit real `.env` files or provider secrets. See `SECURITY.md`. RAWG attribution appears in the app; review the [RAWG API terms](https://rawg.io/tos_api) and [pricing/features](https://rawg.io/apidocs) before use. Some requested features are not available on the free plan. Public deployment requires additional security, operational and privacy work; see `docs/DEPLOYMENT.md`.
+- Not deployed. No live demo URL, live-user counts, or production metrics are claimed.
+- Live RAWG, Google/GitHub OAuth, Cloudinary, and SMTP delivery are implemented but not verified with real credentials here.
+- Recommendation evaluation and benchmark data are synthetic/local and labelled as such.
+- Known engineering follow-ups: multi-instance Socket.IO adapter, cross-tab Web Locks refresh coordination, distributed rate limiting, persisted recommendation snapshots, k6 concurrency benchmark, automated accessibility checks.
+- Never commit real `.env` files or secrets. See `docs/SECURITY.md` and `docs/DEPLOYMENT_CHECKLIST.md`.

@@ -1,266 +1,256 @@
 # GameLog Interview & Placement Preparation Guide
 
-All answers below describe **what is actually implemented in this repository** and explicitly call out limitations and future work. Do not claim features or metrics that are not verified.
+All answers describe **what is implemented in this repository**, with honest limits. Do not claim live users, production deployment, or real-user metrics. Synthetic evaluation and benchmark numbers must be labelled synthetic/local.
 
 ---
 
-## 1. Elevator Pitches
+## 1. Project explanations
 
-### 30-Second Introduction
+### 30-Second Explanation
 
-> “GameLog is a full-stack social gaming platform built with React, TypeScript, Express, Prisma, PostgreSQL, Redis, and Socket.IO. Players track their gaming library and play sessions, write half-star reviews, curate public or private collections, follow friends with privacy and blocking controls, get real-time notifications, inspect timezone-aware analytics, and receive content-based recommendations. I focused heavily on production fundamentals: Argon2id auth with rotating refresh tokens and replay detection, optimistic concurrency, transactional writes, RBAC moderation, and automated PostgreSQL integration tests.”
+> "GameLog is a full-stack social gaming journal built with React 19, TypeScript, Express 5, Prisma, PostgreSQL, Redis, and Socket.IO. Players track games across seven library statuses, log play sessions and milestones, write half-star reviews, curate public/private collections, follow, mute, block, get explained recommendations and timezone-aware analytics, and receive persisted real-time notifications. I focused on production fundamentals: Argon2id auth with rotating refresh tokens and replay detection, OAuth linking with reauth-protected deletion, optimistic concurrency, transactional writes, RBAC moderation with audit logs, a BullMQ worker, and automated unit, integration, and Playwright tests."
 
-### 60-Second Introduction
+### 60-Second Explanation
 
-> “I built GameLog as a modular monolith in a pnpm TypeScript monorepo. The frontend uses React 19, Vite, TanStack Query, React Router, and Recharts; the backend runs Express 5 with Zod validation, Prisma ORM, PostgreSQL, optional Redis cache-aside caching, and Socket.IO.
->
-> Instead of stopping at CRUD, I solved real backend problems: session-backed JWTs paired with HttpOnly rotating refresh cookies that detect token reuse and revoke sessions; optimistic locking on library updates so two tabs cannot overwrite each other; derived playtime totals summed directly from session rows; composite unique keys and transactions to eliminate duplicate likes or library entries under concurrent requests; and a privacy-aware social feed that enforces blocks and private accounts inside database queries.”
+> "GameLog is a pnpm monorepo with a React/Vite/TanStack Query frontend, an Express API, and a BullMQ worker sharing PostgreSQL through Prisma. Authentication uses 15-minute in-memory JWTs backed by database sessions and HttpOnly rotating refresh cookies hashed as SHA-256 digests; replaying a consumed refresh token revokes the session and disconnects sockets. Library updates use optimistic version checks and derived playtime from session rows. Social features enforce blocks, mutes, private profiles, and suspension inside database queries. Notifications are written transactionally with preference checks and dedupe keys, then delivered as authenticated Socket.IO hints. A content-based recommendation engine combines weighted genre/tag/platform/developer vectors, cosine similarity, a collaborative co-occurrence boost, diversity re-ranking, and evidence-backed explanations, evaluated only on a labelled synthetic dataset. The repository includes Docker Compose, CI, Render/Vercel blueprints, 20 Prisma models across 7 migrations, and 58 API tests at 95.6% statement coverage on core modules."
 
 ### 2-Minute Technical Walkthrough
 
-1. **Architecture**: Modular monolith (`apps/web`, `apps/api`) with clear domain modules (`auth`, `games`, `library`, `collections`, `reviews`, `social`, `notifications`, `realtime`, `recommendations`, `analytics`, `moderation`).
-2. **Auth & Security**: Argon2id hashing, 15-minute signed HS256 access tokens held only in JS memory, 30-day rotating opaque refresh tokens stored as SHA-256 digests in PostgreSQL inside HttpOnly cookies, Origin + `X-GameLog-Request: 1` CSRF checks, Helmet headers, Pino redaction, rate limiting on auth routes.
-3. **Data Integrity**: 20 normalized PostgreSQL models managed by Prisma migrations. Key constraints prevent duplicates (`(userId, gameId)` on `LibraryEntry` and `Review`, composite PKs on `ReviewLike`, `Follow`, `Block`, `GameGenre`, `CollectionGame`).
-4. **Concurrency & Realtime**: Optimistic `version` checks on library edits (`409 STALE_OR_MISSING`), `Serializable` transactions on follow/block transitions, `RepeatableRead` snapshots for review pagination + aggregate ratings and JSON exports, and transactional notification persistence followed by authenticated Socket.IO invalidation hints.
-5. **Caching & Resilience**: Optional Redis cache-aside (`apps/api/src/cache.ts`) with canonicalized keys, bounded TTLs, per-process in-flight promise deduplication for stampede control, and graceful fallthrough when Redis is unavailable. RAWG proxy adds timeouts, exponential backoff on 429/5xx, and strict server-side key isolation.
-6. **Honest Gaps**: OAuth providers, image uploads, multi-instance Socket.IO Redis adapter, cross-tab Web Locks refresh coordination, and live cloud deployment still require provider credentials and follow-up work.
+1. **Architecture** — modular monolith: `apps/web` (React 19, Vite, React Router 7, TanStack Query, Recharts), `apps/api` (Express 5, Zod, Prisma, Socket.IO, Pino), `apps/api/src/worker.ts` (BullMQ), PostgreSQL 17, optional Redis cache, Cloudinary or local uploads.
+2. **Auth** — Argon2id passwords; email verification and password reset via single-use hashed `ActionToken`s; 15-minute HS256 JWT in memory; 30-day rotating refresh token in HttpOnly cookie; every request loads the session row so revocation is immediate; OAuth Google/GitHub with signed state + nonce cookie, verified-email requirement, no auto-link by email, and a reauth token before deleting passwordless accounts.
+3. **Data integrity** — 20 models, unique `(userId, gameId)` for library and reviews, composite keys for likes/follows/blocks/mutes, optimistic `version` locking on library edits, `Serializable` follow/block, `RepeatableRead` review list/export, derived playtime, and transactional activity/notification/audit writes.
+4. **Social and realtime** — privacy-aware read-time feed with validated cursors; mute/block/suspension filters; persisted notifications with preference mapping and dedupe keys; authenticated Socket.IO rooms per user/session that emit change hints and disconnect on revocation.
+5. **Recommendations and analytics** — multi-feature user vectors from likes/favorites/profile; hybrid score `0.85*cosine + 0.15*collaborative`; diversity penalty; explanations from real matched features; synthetic 30-user/80-game evaluation with training-only popularity baseline. Analytics use Temporal-based timezone bounds, PostgreSQL `AT TIME ZONE` grouping, JSON/CSV exports with formula-injection protection.
+6. **Ops and testing** — Docker Compose with Postgres/Redis/Mailpit/API/worker/web, BullMQ repeatable jobs with retries, idempotency and health/heartbeat, 58 API tests (95.62% stmts / 86.93% branches on core modules), 24 web tests, 11 Playwright tests, 96 screenshots across 6 viewports, benchmark scripts with documented limits, Render/Vercel configs and a manual deploy workflow (not deployed).
+
+### 5-Minute Deep Walkthrough
+
+**Minute 1 — Product and architecture.** GameLog is a social gaming journal: discover games, track a library with seven statuses, log sessions and milestones, review with half stars, curate collections, follow/block/mute, receive notifications, get recommendations and analytics, moderate content. It is a TypeScript pnpm monorepo: React 19 + Vite + TanStack Query + Recharts on the front, Express 5 + Zod + Prisma + Socket.IO + Pino on the API, a BullMQ worker, PostgreSQL 17, Redis 7 cache, optional Cloudinary. `docs/ARCHITECTURE.md` has component and sequence diagrams.
+
+**Minute 2 — Auth and security.** Passwords use Argon2id. Access JWTs last 15 minutes and live only in memory. Refresh tokens are random 256-bit values in HttpOnly SameSite=Lax cookies; the database stores SHA-256 digests. Every refresh rotates inside a transaction; presenting a consumed digest revokes the session and disconnects its sockets. Every protected request verifies the JWT and checks the session row for revocation, expiry, suspension, and verified email. CSRF uses Origin checks plus `X-GameLog-Request: 1`. OAuth uses signed state JWTs plus a nonce cookie; a matching existing email is never auto-linked; OAuth-only accounts need a fresh reauth token to delete. Uploads are MIME-sniffed, size-limited, and sent to Cloudinary or local disk. Pino redacts credentials; CSV exports neutralize formula injection.
+
+**Minute 3 — Data and concurrency.** The schema has 20 models across 7 migrations. Duplicate library entries and reviews are blocked by unique constraints; concurrent requests return `[201, 409]`. Library edits use an integer `version` in `updateMany` to return `409 STALE_OR_MISSING`. Follow/block use `Serializable`; review lists with average/distribution and JSON exports use `RepeatableRead`. Playtime is never stored as a mutable total — it is summed from `PlaySession` rows, so edits and deletes stay consistent. Activity events, notifications, and audit logs are written in the same transaction as their trigger.
+
+**Minute 4 — Features.** The feed is read-time with cursor pagination validated against the viewer's visibility filter; blocks, mutes, private profiles, and suspensions are enforced in SQL. Notifications map kinds to preference columns, use unique dedupe keys, and support pagination, unread counts, read-all, and preference updates. The worker runs repeatable BullMQ jobs for release alerts, cleanup, analytics snapshots, and recommendation counts, records every run in `JobRun` with idempotent `jobId`, exposes `/health`, writes a Redis heartbeat, and shuts down gracefully. The recommendation engine builds genre/tag/platform/developer vectors, scores with cosine plus collaborative boost, re-ranks for diversity, and explains only matched signals; evaluation is synthetic with a training-only popularity baseline. Analytics uses Temporal for DST-safe day boundaries and PostgreSQL `AT TIME ZONE`, with JSON/CSV exports.
+
+**Minute 5 — Quality, performance, limits.** Tests: 58 API tests (unit + real PostgreSQL integration + edge-case branches), core coverage 95.62% statements / 86.93% branches; 24 React Testing Library tests; 11 Playwright E2E tests; a 96-screenshot visual audit across six viewports with a clean second run after CSS fixes. Performance: synthetic benchmark on 1,000 users/5,000 games; cached catalogue reads faster than uncached in the fixture setup; one analytics P99 outlier (~2.1 s vs ~13 ms median) documented honestly, not hidden; a trial feed index made queries slower and was removed. Limits: no production deployment, no live RAWG/OAuth/Cloudinary/SMTP verification, no remote CI run, multi-instance Socket.IO and distributed rate limiting pending, cross-tab refresh lock pending. Deployment blueprints and a checklist for Render, Vercel, Neon, Upstash, and Cloudinary are ready for credentials.
 
 ---
 
-## 2. Core Engineering Q&A (Grounded in Actual Code)
+## 2. 160 Project-Specific Questions and Answers
 
-### Architecture & Technology Choices
+### A. Architecture and stack (1–14)
 
-1. **Why a modular monolith instead of microservices?**
-   A single deployable API shares database transactions directly (e.g., creating a review + activity event or resolving a report + writing an audit log) without distributed transactions or network latency. Modules stay cleanly separated under `apps/api/src/<domain>` so extraction remains feasible later.
-2. **Why PostgreSQL instead of MongoDB?**
-   GameLog is highly relational: users, sessions, library entries, play sessions, reviews, comments, follows, blocks, collections, reports, and audit logs. Foreign keys, composite primary keys, transactions, and SQL aggregations (`GROUP BY`, `AT TIME ZONE`, `SUM`) enforce invariants directly at the database layer.
-3. **Why TypeScript strict mode across both apps?**
-   Compile-time contracts catch mismatched props, response shapes, and nullability early, while Zod enforces runtime validation at HTTP boundaries.
-4. **Why Express 5 instead of Next.js API routes or NestJS?**
-   Express gives explicit, transparent control over middleware ordering (Pino → Helmet → Origin → CORS → JSON limit → CSRF header → Rate limit → Routes → Error handler), which is ideal for learning HTTP internals and integrating Socket.IO on the same Node HTTP server.
-5. **Why Prisma ORM?**
-   Prisma gives typed queries, declarative schema modeling (`apps/api/prisma/schema.prisma`), reproducible SQL migrations, and clean transaction helpers, while still allowing parameterized raw SQL (`$queryRaw`) for timezone-sensitive analytics aggregations.
-6. **Why TanStack Query on the frontend?**
-   It handles server-state caching, request cancellation via `AbortSignal`, stale invalidation after mutations, optimistic updates with rollback, and background refetching cleanly without dumping API payloads into global client state.
-7. **Why Vite instead of Create React App?**
-   Fast ES-module dev server, native TypeScript support, clean code splitting via `React.lazy`, and a lightweight production bundle served by Nginx inside Docker.
-8. **Why Recharts for analytics?**
-   Composable React SVG charts with tooltips and accessibility layer support, paired with accessible HTML fallback tables right underneath in `apps/web/src/pages/Analytics.tsx`.
-9. **Why Redis for caching but NOT for sessions or user data?**
-   PostgreSQL stays the single source of truth for auth, privacy, and user state so revocations and blocks take effect immediately. Redis accelerates public, immutable-ish RAWG catalogue responses and degrades gracefully if down.
-10. **Why keep `apps/api` and `apps/web` in a pnpm monorepo?**
-    Single lockfile, shared linting/formatting/TypeScript configs, easy parallel dev commands, and atomic cross-stack changes in one commit.
+1. **Why a modular monolith instead of microservices?** One PostgreSQL transaction covers review + activity + mentions, follow + notification, and moderation + audit; modules under `apps/api/src/<domain>` keep boundaries clear and could be extracted later.
+2. **Why PostgreSQL instead of a document store?** GameLog is relational: composite keys, foreign keys, cascades, transactions, isolation levels, and SQL aggregations (`GROUP BY`, `AT TIME ZONE`) enforce invariants and support analytics.
+3. **Why TypeScript strict mode on both apps?** Shared response shapes and nullability are checked at compile time; Zod provides runtime validation at HTTP boundaries.
+4. **Why Express 5 instead of Next.js API routes or NestJS?** Explicit middleware order is easy to trace and test, and Express shares one Node HTTP server with Socket.IO. Express 5 forwards async rejections to the error handler.
+5. **Why Prisma ORM?** Typed queries, declarative schema, reproducible migrations, and transactions, while still allowing parameterized `$queryRaw` for timezone SQL.
+6. **Why TanStack Query on the frontend?** Server-state cache, cancellation via `AbortSignal`, invalidation after mutations, optimistic updates with rollback, and background refetching.
+7. **Why Vite?** Fast dev server, native TS, code splitting via `React.lazy`, and a static build served by Nginx or a CDN.
+8. **Why Recharts?** Composable SVG charts with accessible fallback HTML tables in `Analytics.tsx`.
+9. **Why Redis only for caching/queues, not sessions?** PostgreSQL stays the source of truth so revocation and privacy changes are immediate; Redis failure degrades cache and worker status without losing user data.
+10. **Why keep `apps/api` and `apps/web` in a pnpm monorepo?** One lockfile, shared tooling, atomic cross-stack commits, and `pnpm -r` scripts.
+11. **How is the repo structured?** `apps/web`, `apps/api` (routes by domain, jobs, prisma, scripts, e2e), `docs/`, `deploy/`, `.github/workflows/`, root configs.
+12. **What does `apps/api/src/app.ts` do in order?** Pino request ID + redaction, Helmet, Origin check, CORS, 32 KB JSON parser, cookie parser, CSRF header guard, rate limiters, route mounting, 404, error handler.
+13. **How is the worker separated from the API?** `apps/api/src/worker.ts` runs a BullMQ worker with its own `/health` on `WORKER_PORT` (3002), Redis heartbeat, repeatable schedulers, and graceful shutdown; Compose runs it as a separate service.
+14. **What is explicitly NOT built?** Cross-tab refresh lock, multi-instance Socket.IO adapter, distributed rate limiting, persisted recommendation snapshots, live email/OAuth/RAWG/Cloudinary verification, production deployment.
 
-### Authentication & Security
+### B. Authentication and security (15–36)
 
-11. **How does login work end to end?**
-    `POST /api/v1/auth/login` verifies the email and Argon2id password hash (using a dummy hash when the user doesn't exist to reduce timing signals), requires a verified email and non-suspended account, creates a `Session` + `RefreshToken` digest in PostgreSQL, sets the HttpOnly `gamelog_refresh` cookie scoped to `/api/v1/auth`, and returns a 15-minute JWT access token held in React memory.
-12. **Why Argon2id instead of bcrypt or SHA-256?**
-    SHA-256 is fast and vulnerable to GPU brute-forcing. Argon2id is memory-hard and resists both GPU cracking and side-channel attacks.
-13. **Why store only SHA-256 digests of refresh and action tokens in PostgreSQL?**
-    High-entropy random tokens (256 bits) do not need Argon2id; fast cryptographic hashing protects against database leaks so an attacker cannot replay active tokens from a stolen DB dump.
-14. **How does refresh-token rotation and replay detection work?**
-    On `POST /api/v1/auth/refresh`, inside a transaction, GameLog marks the presented digest `consumedAt = now()` using a conditional `updateMany({ where: { id, consumedAt: null } })` and inserts a new digest. If the token was already consumed (or two requests race and `count !== 1`), the entire session is revoked and `session-revoked` disconnects active sockets.
-15. **What is the multi-tab tradeoff of rotating refresh tokens?**
-    Two browser tabs refreshing simultaneously with the same cookie can trip replay detection and log the user out. The standard fix is cross-tab synchronization using the Web Locks API or BroadcastChannel.
-16. **Why do you check the PostgreSQL `Session` row on every protected request?**
-    Stateless JWTs cannot be revoked immediately before expiry. Checking `session.revokedAt`, `session.expiresAt`, `suspendedAt`, and `emailVerifiedAt` in `apps/api/src/security.ts` gives instant revocation for logout, password reset, and admin suspension.
-17. **How do you mitigate CSRF?**
-    Defense in depth: `SameSite=Lax` HttpOnly cookie, strict `Origin === config.WEB_ORIGIN` validation, and requiring the custom header `X-GameLog-Request: 1` on all non-GET/HEAD/OPTIONS API requests (browsers block cross-origin custom headers without CORS preflight approval).
-18. **How do you mitigate XSS?**
-    React auto-escapes rendered text, Helmet sets security headers, external website links in `GameDetail.tsx` are validated to allow only `http:`/`https:`, and CSV exports prefix cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` to defend against spreadsheet formula injection.
-19. **How do password resets stay safe?**
-    Reset tokens expire in 1 hour, are single-use via conditional `updateMany`, invalidate all outstanding reset tokens for that user, update the password hash, revoke all active sessions, and disconnect live Socket.IO connections. Responses never reveal whether an email exists.
-20. **How do you avoid leaking secrets in logs?**
-    Pino redacts `req.headers.authorization`, `req.headers.cookie`, and `res.headers.set-cookie` in `apps/api/src/app.ts`. The RAWG API key never leaves the server.
+15. **How does login work end to end?** Verify email/Argon2id hash (dummy hash for unknown email), require verified email and not suspended, create `Session` + refresh digest, set HttpOnly cookie, return 15-minute JWT + public user.
+16. **Why Argon2id?** Memory-hard, resists GPU and side-channel attacks; SHA-256 is too fast for passwords.
+17. **Why store SHA-256 digests of tokens?** Tokens are 256-bit random values; a digest protects against replay if the database leaks, without expensive hashing on every request.
+18. **How does refresh rotation work?** In a transaction, find digest, reject if consumed/expired/revoked/suspended/unverified, conditionally set `consumedAt`, insert a new digest for the same session, return new access token and cookie.
+19. **How is token reuse detected?** A consumed digest (or losing the `count !== 1` race) revokes the session and emits `session-revoked`, disconnecting sockets.
+20. **Why check the session row on every request?** JWTs are stateless until expiry; the session check gives immediate revocation for logout, logout-all, password change/reset, suspension, and deletion.
+21. **How do you prevent CSRF?** `SameSite=Lax` HttpOnly cookie, strict Origin match against `WEB_ORIGIN`, and required `X-GameLog-Request: 1` on non-GET/HEAD/OPTIONS API requests.
+22. **How are XSS and injection mitigated?** React escapes text, no `dangerouslySetInnerHTML`, Helmet headers, Zod validation, Prisma parameterized queries, and `$queryRaw` tagged templates; external links restricted to http/https.
+23. **How do password resets stay safe?** Single-use hashed token with 1-hour expiry, consumed transactionally, revokes all sessions, generic responses that do not reveal account existence.
+24. **How do OAuth state and nonce work?** State is a signed 10-minute JWT `{provider, mode, userId?, nonce}`; the nonce is also in an HttpOnly cookie; callback verifies signature and both values before exchanging the code.
+25. **Why not auto-link OAuth by email?** An attacker controlling a provider identity with the same email could take over an existing account; requiring sign-in then explicit link prevents that (`ACCOUNT_EXISTS_LINK_REQUIRED`).
+26. **How does OAuth account deletion work?** Passwordless accounts request `mode: 'reauth'`, provider callback verifies the identity belongs to the signed-in user, sets a 10-minute single-use `REAUTH_DELETE` action token cookie, and `DELETE /auth/me` consumes it.
+27. **How are GitHub private emails handled?** If `/user` has no email, the client fetches `/user/emails` and selects a primary+verified or verified address; unverified/missing email cannot create an account.
+28. **How are usernames generated for OAuth users?** Lowercase alphanumeric/underscore slug up to 26 chars, padded to 3; tries suffixes `_1..._29` then random hex.
+29. **How are uploads validated?** Multer memory storage limits 5 MB and one file; MIME allowlist; local storage sniffs magic bytes (JPEG/PNG/GIF/WebP); UUID filenames; Cloudinary stream with allowed formats and size cap.
+30. **How are secrets kept out of logs and git?** Pino redacts authorization/cookie/set-cookie; `.gitignore` excludes env files; templates use placeholders; production config rejects HTTP origin and default secret.
+31. **How is RBAC enforced?** `requireRole('MODERATOR','ADMIN')` / `requireRole('ADMIN')` on admin routes; integration tests assert 401/403 and audit action entries.
+32. **How is ownership enforced?** Queries include `userId: req.auth.userId` for library, sessions, reviews, comments, collections, saved searches; tests verify others get 404/403/409.
+33. **What rate limits exist?** General `/api/v1`: 600 per 15 min per IP (10,000 in test); `/api/v1/auth`: 60 per 15 min (1,000 in test); in-process only.
+34. **How does suspension work?** Admin sets `suspendedAt`, revokes sessions; login fails with invalid credentials, OAuth callback returns `ACCOUNT_SUSPENDED`, auth middleware rejects tokens, and queries hide suspended users.
+35. **What is the `TEST_CATALOG` guard?** `config.ts` throws if `TEST_CATALOG=true` outside `NODE_ENV=test`, preventing the synthetic catalogue from appearing in production.
+36. **What security gaps remain?** In-process rate limits, single-process Socket.IO, no cross-tab refresh lock, no 2FA/email change, no Sentry, no main-app CSP header beyond platform defaults.
 
-### Database & Concurrency
+### C. Database and concurrency (37–55)
 
-21. **How do you prevent duplicate library entries under concurrent requests?**
-    A database-level `@@unique([userId, gameId])` constraint on `LibraryEntry`. Application-level "check then insert" alone has a race condition; the unique index is authoritative.
-22. **Why commit `persistGame` before the `LibraryEntry` transaction?**
-    As documented in `apps/api/src/library/routes.ts`, committing the shared catalogue upsert first avoids holding a shared `Game` row lock across competing library inserts from multiple users.
-23. **How does optimistic concurrency work on library updates?**
-    Every `LibraryEntry` has an integer `version` starting at 1. `PATCH /library/:id` requires the client's `version` and executes `updateMany({ where: { id, userId, version }, data: { ...data, version: { increment: 1 } } })`. If another client updated the row first, `count === 0` and the API returns `409 STALE_OR_MISSING`.
-24. **How do playtime totals stay consistent when sessions are edited or deleted?**
-    There is no mutable `totalMinutes` column stored on `LibraryEntry`. Totals are summed dynamically from authoritative `PlaySession` rows using `groupBy` / `aggregate` — eliminating drift by design.
-25. **How do you prevent duplicate review likes?**
-    `ReviewLike` uses a composite primary key `@@id([userId, reviewId])` and `PUT /reviews/:id/like` runs `createMany({ skipDuplicates: true })`, making repeated or concurrent likes idempotent.
-26. **Why use `RepeatableRead` in `GET /reviews` and `GET /analytics/export.json`?**
-    Fetching the page of reviews, average rating, and distribution (or profile + library + reviews during export) inside a single `RepeatableRead` snapshot guarantees the items and aggregates agree with each other even under concurrent writes.
-27. **Why use `Serializable` isolation on follow/block mutations?**
-    Follow and block checks inspect both directions of the relationship (`blocker/blocked` and `follower/followed`). `Serializable` prevents write skew where user A follows user B in the exact moment user B blocks user A.
-28. **How do you avoid N+1 queries?**
-    Use Prisma `include`/`select` for related records and batch aggregations (e.g., `playSession.groupBy({ by: ['entryId'], where: { entryId: { in: ids } } })` in `library/routes.ts`) instead of querying per row in a loop.
-29. **What is the difference between `onDelete: Cascade`, `Restrict`, and `SetNull` in your schema?**
-    Owned rows like `Session`, `LibraryEntry`, and `CollectionGame` cascade when a parent `User` or `Collection` is deleted. Shared `Game` records use `Restrict` so deleting a game cannot silently wipe user history. `Report.reporterId`, `Report.resolvedById`, and `AuditLog.actorId` use `SetNull` so moderation records survive account deletion.
-30. **Why store both `DATABASE_URL` and `DIRECT_URL`?**
-    Managed PostgreSQL providers (like Neon with PgBouncer) use pooled URLs for app traffic and direct non-pooled URLs for schema migrations.
+37. **Explain 1NF/2NF/3NF using GameLog.** Atomic columns, no partial dependency (`GameGenre` keyed by gameId+genreId with attributes depending on the full key), and no transitive dependency (genre name lives in `Genre`, not repeated per game).
+38. **Why a `GameGenre` junction table?** Many-to-many genres, indexed by genreId, referential integrity to `Genre`, and easy aggregates for favorite genres.
+39. **Why is `Game.rawgId` unique?** Stable external identifier; `persistGame` upserts by `rawgId`, preventing duplicate catalogue rows.
+40. **What unique constraints prevent duplicates?** `LibraryEntry(userId, gameId)`, `Review(userId, gameId)`, `ReviewLike(userId, reviewId)` PK, `Follow`/`Block`/`Mute` composite PKs, `CollectionGame` PK, `Notification.dedupeKey`, `JobRun.jobId`, OAuth account keys.
+41. **How does optimistic concurrency work on library updates?** Client sends `version`; update includes it in `where`; 0 rows → `409 STALE_OR_MISSING`; successful update increments version. Concurrent test yields `[200, 409]`.
+42. **Why commit `persistGame` before inserting a library entry?** Avoids holding a shared game row lock across competing library inserts in the transaction.
+43. **How do playtime totals stay consistent?** No stored total; summed from `PlaySession` with `groupBy`/`aggregate`; deleting or editing a session changes totals immediately (tested 75→90→0).
+44. **Why `Serializable` for follow/block/accept?** Two-direction checks can suffer write skew at lower isolation (A follows B while B blocks A); Serializable prevents that anomaly.
+45. **Why `RepeatableRead` for review listing and export?** Multiple reads (items, average, distribution, or export sections) must come from one snapshot.
+46. **How do idempotent likes work?** Composite PK plus `createMany({ skipDuplicates: true })`; notification only when count created and review author differs.
+47. **How are notifications deduplicated?** Unique `dedupeKey` computed from actor/entity/time or user/game/release date; `createMany({ skipDuplicates: true })`.
+48. **Which cascades exist?** Owned rows cascade from `User`; likes/comments/collection items cascade from parents; `Game` uses `Restrict`; report/audit actors use `SetNull`.
+49. **Which indexes were added and why?** `LibraryEntry(userId, updatedAt)` for default sort; existing `(userId, status, updatedAt)`, `ActivityEvent(userId, createdAt, id)`, `Review(gameId, createdAt)`, `PlaySession(entryId, playedAt)`, notification/monitoring indexes.
+50. **What happened with the trial feed index?** `ActivityEvent(userId, visibility, createdAt, id)` made 5,000-row feed queries slower (0.529 ms → 2.176 ms, planner chose Seq Scan) and was removed in `drop_unused_activity_index`.
+51. **Did the library index demonstrate a speedup?** No; at 20 rows per user it was 0.176 ms before vs 0.206 ms after (noise). It is kept because it avoids sorting the full library as it grows.
+52. **How is N+1 avoided?** Prisma `include`/`select`, batched `groupBy` for totals, `Promise.all` independent aggregates.
+53. **What are transaction isolation levels here?** Default ReadCommitted elsewhere, `RepeatableRead` for snapshot reads, `Serializable` for follow/block. PostgreSQL default is ReadCommitted.
+54. **How does the cleanup job avoid deleting active data?** It deletes sessions/tokens where expiresAt is in the past (and consumed tokens), using conditional deletes; concurrent runs tested.
+55. **How do migrations work?** `prisma migrate dev` locally creates SQL; `prisma migrate deploy` applies committed migrations in CI/production; 7 migrations exist; never reset shared data.
 
-### Social, Realtime, Recommendations & Analytics
+### D. Social, notifications, realtime (56–70)
 
-31. **How does the activity feed enforce privacy and blocks?**
-    `apps/api/src/social/feed.ts` pushes filtering directly into the Prisma `WHERE` clause: only the user's own events or accepted, non-suspended, non-blocked followees' events whose entries are `PUBLIC`/`FOLLOWERS` (or reviews). The cursor itself is also verified against the viewer's `where` filter to prevent probing hidden event IDs.
-32. **Feed on read vs. feed on write — why did you choose fan-out on read?**
-    GameLog is a small/medium-scale app; querying recent events from accepted followees using indexed `(userId, createdAt, id)` avoids write amplification and makes privacy changes (private profile, block, visibility switch) take effect instantaneously with zero stale fan-out copies.
-33. **How do real-time notifications avoid losing messages when a user is offline?**
-    The authoritative notification row is inserted into PostgreSQL inside the same transaction as the follow, like, or comment. After commit, Socket.IO sends only a lightweight `notifications:changed` hint. On hint or reconnect, the client fetches the persisted inbox via REST.
-34. **What breaks if you scale Socket.IO to multiple API instances?**
-    The current event emitter (`apps/api/src/realtime/events.ts`) is process-local. Multi-instance delivery requires a Redis Socket.IO adapter or a transactional outbox worker publishing across nodes.
-35. **How does the recommendation engine work?**
-    `apps/api/src/recommendations/engine.ts` builds a weighted genre preference vector from the user's highly rated or favorited library games, scores candidate catalogue games using **cosine similarity**, applies a **diversity penalty** so one genre doesn't dominate all slots, excludes already-owned games, and emits evidence-backed reasons tied to actual matching genres/titles.
-36. **How do you handle the cold-start problem in recommendations?**
-    Users without rated or favorited games have no preference vector yet, so the engine falls back transparently instead of inventing bogus explanations.
-37. **How is recommendation evaluation guarded against data leakage?**
-    The offline harness (`apps/api/src/recommendations/evaluation.ts` and `scripts/evaluate-recommendations.ts`) uses a leave-last-out split on explicitly labeled **synthetic** fixtures — never presenting synthetic numbers as real-user quality.
-38. **How do analytics handle time zones and DST?**
-    `apps/api/src/analytics/time.ts` uses `@js-temporal/polyfill` (`Temporal.ZonedDateTime`) to convert local calendar boundaries in the user's IANA timezone into exact UTC timestamps before running PostgreSQL `AT TIME ZONE` grouping.
-39. **How is caching structured to prevent stampedes?**
-    `apps/api/src/cache.ts` tracks in-flight loader promises keyed by canonical cache key so simultaneous misses for the same game list/detail share one upstream request.
-40. **What happens when RAWG goes down or the API key is missing?**
-    Missing key returns `503 GAME_PROVIDER_UNCONFIGURED`. Upstream timeouts (6s), `429`, and `5xx` retry up to 3 times with exponential backoff (250ms, 500ms) and then return `503 GAME_PROVIDER_UNAVAILABLE` — never fabricating fake games in production.
+56. **How does the feed enforce privacy?** SQL predicate: own events OR accepted followees who are not suspended, blocked either way, or muted by viewer, and entry is PUBLIC/FOLLOWERS or the event has a review.
+57. **How is feed pagination implemented?** Cursor on `(createdAt, id)` with `take: 21`; cursor is validated with the same `where` filter; 20 items + `nextCursor`.
+58. **Why read-time feed?** Immediate privacy/block correctness, no write amplification; scales via hybrid fan-out later.
+59. **How do follow requests work?** Private target → `PENDING` + `FOLLOW_REQUEST` notification; accept sets `ACCEPTED` + `FOLLOW_ACCEPTED`; duplicate follow idempotent; notification only on new insert.
+60. **How do blocks differ from mutes?** Blocks are symmetric for visibility/follow and hide profiles (404); mutes only hide feed content and show `isMuted` on profile.
+61. **How are private profiles protected?** Profile returns `canView:false` without bio/counts; followers/following lists return 403 unless owner or accepted follower; reviews/collections also filter.
+62. **How does the notification inbox filter hidden actors?** `visibleNotificationWhere` includes actor null or actor not suspended/blocked; applied to list, unread count, read-all, and mark-read (404 for hidden).
+63. **How do notification preferences work?** `createNotification` maps kind to boolean user column; disabled preference skips insert; GET/PATCH `/notifications/preferences`.
+64. **Which notification kinds exist?** FOLLOW, FOLLOW_REQUEST, FOLLOW_ACCEPTED, REVIEW_LIKE, COMMENT, REPLY, MENTION, RELEASE_ALERT.
+65. **How do mentions work?** Regex `@username` in review/comment bodies; find visible non-suspended non-blocked users excluding actor; MENTION notification with dedupe; realtime hint after commit.
+66. **How are sockets authenticated?** Handshake `auth.token` verified with `authenticateAccessToken`; invalid → `unauthorized`; sockets join `user:<id>` and `session:<id>`.
+67. **What realtime events exist?** `notifications:changed` hint, `auth:revoked`, `auth:expired`, and server disconnects on session/user revocation.
+68. **Why hints instead of payloads?** Keeps PostgreSQL authoritative, avoids missed data offline, and allows refetch after reconnect.
+69. **What breaks with multiple API instances?** The `realtimeEvents` emitter is process-local; need Redis Socket.IO adapter or outbox. Documented gap.
+70. **How are release alerts generated?** Worker `release-alerts` scans wishlist entries releasing within `RELEASE_ALERT_DAYS` (default 7) and creates preference-aware `RELEASE_ALERT` notifications with dedupe per user/game/day.
 
-### Scaling, DevOps & Tradeoffs
+### E. Recommendations and analytics (71–84)
 
-41. **How would you scale GameLog from 1k to 100k users?**
-    Add a shared Redis adapter for Socket.IO, enable Redis rate-limit store instead of process-local memory, run read replicas for analytics/feed queries, add cursor pagination to remaining capped lists, move email sending and scheduled jobs to BullMQ/worker processes, and add CDN caching for media and frontend assets.
-42. **How would you scale to 1M+ users?**
-    Introduce hybrid fan-out (on-write for regular users, on-read for celebrity accounts), materialize pre-aggregated analytics tables, partition `ActivityEvent`/`Notification`/`PlaySession` by time or user, run dedicated recommendation workers with offline batch scoring, and deploy multi-region read replicas with automated failover.
-43. **How do you run maintenance jobs without paying for an always-on worker dyno?**
-    `apps/api/scripts/cleanup.ts` (`pnpm --filter @gamelog/api jobs:cleanup`) is an idempotent script that prunes expired sessions, consumed refresh tokens, and expired action tokens. It runs cleanly on a scheduled cron job or GitHub Actions schedule at zero extra dyno cost.
-44. **What would you redesign with more time?**
-    Add Web Locks cross-tab refresh coordination, replace remaining 100-row list caps with cursor pagination, wire OAuth (Google/GitHub) and object storage (Cloudinary), add Redis-backed distributed rate limiting, expand OpenAPI response schemas, and capture automated Lighthouse/k6 benchmarks.
+71. **What features does the recommendation engine use?** Genres 1.0, tags 0.6, platforms 0.7, developers 0.5, plus profile favorite genres 1.2 and platforms 0.8.
+72. **How are evidence weights computed?** `max(0, ratingHalf/10 - 0.3) + favorite`; low ratings without favorite contribute nothing.
+73. **How does cosine similarity work?** Dot product of sparse feature maps divided by product of norms; returns 0 if either vector is empty.
+74. **How is collaborative filtering implemented?** User-based co-occurrence: liked games → neighbours with shared likes (min 2, up to 50) → counts of their liked games excluding viewer's library → normalized count/max.
+75. **How is the final score combined?** `0.85 * cosine + 0.15 * collaborative`.
+76. **How is diversity achieved?** Greedy re-ranking subtracts `0.12 * times primary genre already selected`.
+77. **How are explanations kept honest?** Only matched features generate text, sorted by contribution, max 3 signals; collaborative-only and popularity fallbacks explicit.
+78. **How is cold start handled?** No evidence no profile → `coldStart: true`, fallback explanation; collaborative returns empty with fewer than 2 neighbours.
+79. **What evaluation metrics are used?** Precision@K, Recall@K, NDCG@K, catalogue coverage; K=10.
+80. **What is the dataset and split?** Deterministic synthetic seed 20261230: 30 users, 80 games, 70/30 chronological per user; held-out items excluded from training.
+81. **What were the verified results?** Engine: P@10 0.1867, R@10 0.5028, NDCG@10 0.4019, coverage 0.95. Popularity (training-only counts): 0.0633, 0.1639, 0.1339, 0.1875.
+82. **What baseline bug was fixed?** The earlier popularity baseline counted all interactions including held-out ones; it now counts training interactions only, removing leakage.
+83. **How is analytics timezone-safe?** `dateBounds` uses Temporal to convert local dates in an IANA timezone to UTC bounds; SQL uses `AT TIME ZONE`; tests cover DST.
+84. **How are exports protected?** JSON omits secrets and runs in RepeatableRead; CSV prefixes cells starting with = + - @ tab CR with `'`, doubles quotes, adds UTF-8 BOM.
 
----
+### F. Background jobs and caching (85–96)
 
-## 3. Additional Rapid-Fire Interview Checklist (110+ Topics to Practice)
+85. **Why BullMQ?** Redis-backed durable queue with retries, exponential backoff, schedulers, and worker separation.
+86. **Which jobs are scheduled?** Release alerts hourly, cleanup every 6 hours, analytics aggregate daily, recommendation snapshot daily.
+87. **How are jobs idempotent?** `JobRun.jobId` unique per name/job/attempt; release alerts use dedupe keys; cleanup uses conditional deletes.
+88. **How are failures recorded?** `runTrackedJob` sets `FAILED`, truncated error, `finishedAt`, rethrows for retry; admin can read `/admin/jobs`.
+89. **How does the worker report health?** HTTP `/health` on port 3002: 200 when heartbeat <60 s old and no recent Redis error, else 503; heartbeat key TTL 30 s refreshed every 10 s.
+90. **How does graceful shutdown work?** Close health server, stop timer, close worker/queue, delete heartbeat, disconnect Redis/Prisma, exit 0; 15 s fallback exit 1.
+91. **What happens without a worker?** API still works for synchronous emails; scheduled jobs and release alerts pause; `/ready` shows worker unavailable.
+92. **How does cache key generation work?** Sort keys, drop undefined, join `k=v`, prefix `gamelog:v1:<namespace>`; if >120 chars use SHA-256 prefix hash.
+93. **What TTLs are used?** Catalogue list 300 s, autocomplete 60 s, detail and similar 900 s.
+94. **How is cache stampede prevented?** In-flight promise Map checked before awaiting Redis, so concurrent misses share one loader; per-process only.
+95. **How does Redis failure behave?** Reads fall through to loader, writes ignored, log throttled to 30 s, `/ready` reports `unavailable`; missing URL reports `disabled`.
+96. **Why doesn't Razor... why doesn't GameLog cache user data?** Privacy and correctness: blocks, privacy, deletions must apply immediately; Redis is limited to public catalogue data and worker state.
 
-Practice answering each in 2–4 sentences referencing the exact GameLog file:
+### G. Testing, performance, and DevOps (97–110)
 
-### React & Frontend
+97. **What test layers exist?** Unit (pure logic), API integration/edge against real PostgreSQL, React Testing Library, Playwright E2E, visual screenshot audit, benchmark, recommendation evaluation.
+98. **How are integration tests isolated?** They refuse non-local database URLs or names not ending in `_test`; separate `gamelog_test` and `gamelog_bench`.
+99. **How was core coverage raised?** Added unit tests for engine/collaborative/evaluation/notifications and integration edge tests for OAuth errors, social lists, library branches, notification pagination, feed cursors, CSV escaping; no exclusions changed. Result: 95.62% stmts / 86.93% branches.
+100.  **How many API/web/E2E tests pass?** 58 API (11 files), 24 web (3 files), 11 Playwright (journey + 10 feature scenarios) as of the latest local run.
+101.  **What does the E2E journey cover?** Register → verify via Mailpit → login → search → wishlist → playing → session → complete → review → analytics JSON/CSV → follow → notification → logout.
+102.  **What do the 10 feature E2E tests cover?** Journal/milestones, saved searches/history/autocomplete, profile favorites/avatar, mute/feed, private follow request/accept, notification preferences, collections, review likes/comments, password change, account deletion.
+103.  **What did the visual audit find and fix?** 96 screenshots (16 pages × 6 viewports): tablet header overflow (322 px at 768x1024), clipped Discover tabs at 375 px, hero stamp overlap <420 px; fixed in `styles.css`; second run had 0 overflow/broken images/errors.
+104.  **What benchmark data exists?** Synthetic `gamelog_bench`: 1,000 users/5,000 games/20,000 entries/10,000 reviews/30,000 likes/20,000 follows/5,000 activity; measured via `bench-run.ts`; see `docs/PERFORMANCE.md`.
+105.  **What was the analytics latency outlier?** One sample ~2.1 s (P99 2112 ms) against ~13 ms median; treated as cold/scheduling outlier; recommendations to improve documented, not hidden.
+106.  **What did EXPLAIN ANALYZE show?** Library index timing within noise at 20 rows; review list uses `(gameId, createdAt)`; trial feed index made plan worse and was removed.
+107.  **What Docker services exist?** web (Nginx), api, worker, postgres (persistent volume), redis, mailpit; health checks for all; multi-stage non-root images.
+108.  **What is in CI?** Format, lint, typecheck, Prisma validate/deploy, API tests+coverage, web tests, Playwright E2E, build, audit, Docker builds, Trivy scans, artifact uploads. Remote run not observed.
+109.  **What is in the deploy workflow?** Manual `workflow_dispatch`, protected `production` environment, verify job, Render deploy hooks + readiness polling, Vercel CLI deploy; requires secrets.
+110.  **What free-tier caveats matter?** Render free sleeps/ephemeral disk, workers paid; Vercel Hobby personal/non-commercial; Neon/Upstash/Cloudinary limits; RAWG non-commercial; Vercel external rewrite WebSocket caveat.
 
-45. How does `React.lazy` + `Suspense` split bundles in `apps/web/src/App.tsx`?
-46. Why does `AuthProvider` keep `accessToken` in memory instead of `localStorage`?
-47. How does `AbortSignal` in TanStack Query prevent stale search race conditions?
-48. How do optimistic updates roll back on server failure in `apps/web/src/pages/Library.tsx`?
-49. Controlled vs uncontrolled form inputs in `AuthPage.tsx` and `Settings.tsx`.
-50. Why pass `key={review.id}` instead of array index when rendering lists?
-51. How do `useEffect` cleanup functions prevent socket leaks in `RealtimeBridge`?
-52. How does CSS custom property theming (`[data-theme='light']`) work without re-rendering components?
-53. How does `prefers-reduced-motion` protect users in `apps/web/src/styles.css`?
-54. Why include a `.skip-link`, `aria-label`, `role="status"`, and fallback HTML tables beside Recharts?
-55. What is React reconciliation and how does Virtual DOM diffing decide updates?
-56. Explain the JS event loop: call stack, microtasks (`Promise`), macrotasks (`setTimeout`), rendering frames.
-57. Why use `encodeURIComponent` when building profile/query URLs?
-58. Why avoid rendering arbitrary HTML via `dangerouslySetInnerHTML`?
-59. Difference between client state (`useState`) and server state (TanStack Query).
-60. How does `window.location.href` sharing work for public collections in `Collections.tsx`?
+### H. Frontend and UX (111–122)
 
-### Express, Node.js & APIs
+111. **How does the app keep access tokens safe?** Memory only (`AuthProvider`); refresh cookie is HttpOnly; no localStorage.
+112. **How does the app refresh sessions?** On load and on 401, calls `/auth/refresh` with credentials; updates token; logs out on failure.
+113. **How are searches debounced and cancelled?** Discover debounces input (~350 ms) and passes TanStack Query's `AbortSignal` to fetch.
+114. **How do optimistic updates work in Library?** `onMutate` updates cached pages, `onError` restores previous data and shows an error; server version check protects consistency.
+115. **How are URL filters handled?** `useSearchParams` synchronizes search/filter/tab state so links are shareable (E2E asserts `q=Test`).
+116. **How are loading/empty/error states handled?** Skeletons, empty-state cards, error notices with retry, `role="status"` announcements.
+117. **How is accessibility handled?** Labels, landmarks, skip link, keyboard-focusable controls, ARIA labels on charts/tables, `prefers-reduced-motion`, contrast in the dark theme.
+118. **How are charts made accessible?** Recharts tooltips plus HTML tables adjacent in Analytics.
+119. **How are uploads shown?** Settings uploads avatar/banner; Profile displays avatar, banner, favorite genres/platforms; URL returned by API.
+120. **How does realtime update the UI?** `RealtimeBridge` listens for `notifications:changed` and invalidates notification queries; `auth:revoked` clears session.
+121. **How is theming done?** CSS variables with `[data-theme]` and persisted preference; no component re-render needed.
+122. **What is lazy loaded?** Page components via `React.lazy` in `App.tsx`, splitting route bundles.
 
-61. Why `app.disable('x-powered-by')`?
-62. Order of Express middleware matters — what happens if `errorHandler` is mounted before routes?
-63. Express 5 async error forwarding vs Express 4 try/catch wrappers.
-64. Difference between `401 Unauthorized` and `403 Forbidden` (give GameLog examples).
-65. Difference between `409 Conflict` and `400 Bad Request` (give GameLog examples).
-66. Difference between `PUT` (idempotent review upsert / like) and `POST` (create collection / report).
-67. Why return `404` instead of `403` when accessing a blocked user's profile or private collection?
-68. Why cap JSON body size at `32kb` in `apps/api/src/app.ts`?
-69. How does `X-Request-Id` help debug production errors?
-70. What does `server.listen` binding `0.0.0.0` vs `127.0.0.1` do inside Docker?
-71. Why implement graceful shutdown on `SIGTERM` and `SIGINT`?
-72. What is `.unref()` on the shutdown fallback timeout in `apps/api/src/server.ts`?
-73. Difference between liveness (`/health`) and readiness (`/ready`) probes.
-74. Why keep Swagger UI CSP relaxed only on `/api/v1/docs` instead of globally?
-75. How does API versioning (`/api/v1`) protect existing clients?
+### I. Behavioral and ownership (123–135)
 
-### Databases & SQL
+123. **Tell me about a bug you found while testing.** The optional-auth route hung on an invalid bearer token; fixed `optionalAuth` to await and propagate 401, added a regression test. Also found and fixed missing notification visibility filter on mark-read.
+124. **A security mistake you avoided.** Never storing JWTs in localStorage, never auto-linking OAuth by email, never exposing RAWG key to the browser, forbidding `TEST_CATALOG` outside tests.
+125. **How do you handle incomplete third-party integrations?** Fail with clear 503 codes, keep attribution, test with local mocks and labelled synthetic fixtures, document credential requirements.
+126. **A tradeoff you accepted to ship.** Process-local Socket.IO and rate limits, single-tab refresh rotation, read-time feed, scheduled cleanup/worker separation.
+127. **How do you keep your claims honest?** Every metric comes from a command run in this workspace; synthetic data is labelled; blocked items are listed as blocked; no deployment URLs or live-user numbers claimed.
+128. **How did you fix the visual audit issues?** Header breakpoint at 1100 px, horizontally scrollable mobile tabs, hide hero stamp under 420 px; reran audit to 0 findings and inspected key screenshots.
+129. **Describe a performance investigation.** Benchmark showed 2.1 s analytics P99 outlier and 333 ms review P99; investigated cold path/plan, documented limitations, did not claim production numbers; removed a harmful index after EXPLAIN ANALYZE.
+130. **How did you handle a test flake/duplicate?** Scoped Helpful button to `.review-item` because multiple reviews existed, used exact sign-out button label, made Enter record search history reliably.
+131. **What would you improve first with more time?** Cross-tab refresh coordination, Redis Socket.IO adapter, distributed rate limiting, persisted recommendation snapshots, k6 concurrency benchmark, real-user evaluation.
+132. **How do you prioritize when credentials are missing?** Build and test with injectable fakes/mocks, document setup and env vars, prepare deployment configs, continue independent work.
+133. **How do you keep the database safe in tests and benchmarks?** Separate `_test`/`_bench` databases, URL guards, cleanup in `afterAll`, never reset shared DBs, never point tests at production.
+134. **How do you explain a complex feature to a non-engineer?** For recommendations: "It compares the genres, tags, platforms, and studios of games you liked with candidate games and explains each suggestion; it avoids repeating one genre."
+135. **What did you learn from this project?** Concurrency constraints belong in the database; auth needs revocation and browser-bound state; honest metrics and documented limitations matter more than flashy claims.
 
-76. Explain 1NF, 2NF, 3NF using `Game`, `Genre`, and `GameGenre`.
-77. Why is `GameGenre` a junction table instead of a text array column?
-78. Explain ACID properties using a review submission + activity event transaction.
-79. Dirty reads vs non-repeatable reads vs phantom reads vs write skew.
-80. Why index `(userId, status, updatedAt)` on `LibraryEntry`?
-81. Why index `(userId, createdAt, id)` on `ActivityEvent` for cursor pagination?
-82. Why index `(entryId, playedAt)` on `PlaySession`?
-83. Offset pagination vs cursor pagination — tradeoffs for feeds vs library search.
-84. Difference between `INNER JOIN` and `LEFT JOIN` (e.g., `PlaySession` + `LibraryEntry`).
-85. What is a covering index and when can PostgreSQL do an Index-Only Scan?
-86. How do you read an `EXPLAIN ANALYZE` output (`Seq Scan` vs `Index Scan`, cost, actual rows)?
-87. What is a deadlock and how does consistent lock ordering reduce it?
-88. What does `prisma migrate deploy` do differently from `prisma migrate dev`?
-89. Why never run `prisma migrate reset` in production?
-90. Explain connection pooling and why serverless functions exhaust PostgreSQL connections quickly.
+### J. Rapid-fire CS fundamentals applied to GameLog (136–160)
 
-### Security & Networking
-
-91. Trace a full HTTPS request: DNS → TCP 3-way handshake → TLS handshake → HTTP → response.
-92. `HttpOnly`, `Secure`, and `SameSite=Lax` cookie attributes explained.
-93. Why does CORS exist, and why doesn't `curl` enforce CORS?
-94. Simple request vs CORS preflight (`OPTIONS`) request.
-95. WebSocket upgrade handshake over HTTP (`ws://` / `wss://`).
-96. How does Helmet protect against clickjacking, MIME sniffing, and downgrade attacks?
-97. What is timing-attack resistance and how does `dummyHash` in `auth/service.ts` help?
-98. What is horizontal privilege escalation (IDOR) and how does `where: { id, userId: req.auth!.userId }` block it?
-99. What is vertical privilege escalation and how does `requireRole('ADMIN')` block it?
-100.  Why validate `req.params`, `req.query`, AND `req.body` with Zod?
-101.  What is SSRF and why is URL validation / fixed upstream host (`https://api.rawg.io/api`) important?
-102.  What is formula injection in CSV exports and how does `csvValue()` neutralize it?
-103.  Why validate `WEB_ORIGIN` starts with `https://` in production (`config.ts`)?
-104.  Why guard `TEST_CATALOG === 'true'` so it throws outside `NODE_ENV=test`?
-105.  How does reverse proxying `/api` in Vite/Nginx avoid third-party cookie problems?
-
-### Data Structures & Algorithms
-
-106. Time complexity of cosine similarity for sparse genre vectors: O(|G|).
-107. Time complexity of building canonical cache keys: O(k log k) for k query params.
-108. How does longest-streak computation work on sorted unique active dates? O(n) linear scan.
-109. Why use a `Map` for in-flight deduplication and playtime totals? O(1) average lookup.
-110. Why bound `daysInRange` to 1096 days in `Analytics.tsx`? Prevent client OOM on huge date spans.
-111. Why use a diversity penalty during recommendation ranking? Greedy re-ranking avoids homogeneous results.
-112. Hash map vs Set vs Priority Queue — where each fits in social/recommendation systems.
-113. Why bound query page sizes (`max(40)`, `take: 100`)? Prevent memory and bandwidth exhaustion.
-
-### DevOps, Testing & Operations
-
-114. Multi-stage Docker builds — why build in one stage and copy artifacts to a smaller runtime stage?
-115. Why run containers as non-root users?
-116. Why `pnpm install --frozen-lockfile` in CI?
-117. Why isolate integration tests against a dedicated `*_test` database and refuse other names?
-118. Unit vs integration vs frontend component vs E2E vs concurrency tests — what each catches.
-119. Why mock RAWG in automated tests instead of calling the live API?
-120. What does `docker compose down -v` destroy that `docker compose down` preserves?
-121. Explain blue/green vs rolling deployment and zero-downtime additive migrations.
-122. Why test backup _restores_, not just backup creation?
-123. What metrics matter in a k6 load test (RPS, P50/P95/P99 latency, error rate, cache hit rate)?
-124. Difference between cache hit rate and origin offload ratio.
-125. CAP theorem applied to Redis cache (AP/ephemeral) vs PostgreSQL primary (CP/consistent).
-
-### Behavioral & Project Ownership
-
-126. Tell me about a bug you discovered while testing. _(Reference the search/navigation race and Docker `127.0.0.1` web health probe fix documented in `PROGRESS.md`/`PROJECT_STATE.md`.)_
-127. Tell me about a security mistake you avoided. _(Never storing RAWG key in browser, never keeping JWTs in localStorage, never running synthetic catalog outside `NODE_ENV=test`.)_
-128. How do you handle incomplete third-party integrations? _(Fail fast with `503`, keep explicit attribution, use labeled test-only synthetic fixtures.)_
-129. What trade-off did you knowingly accept to ship? _(Process-local Socket.IO bus and auth rate limiter, single-tab refresh rotation, scheduled cleanup script instead of paid always-on worker.)_
-130. How do you verify your own code isn't lying? _(No fabricated metrics/screenshots, dedicated `_test` DB checks, `typecheck` + `lint` + `build` + Playwright E2E.)_
+136. **Time complexity of cosine similarity on sparse maps?** O(number of features in the smaller/left map).
+137. **Why a Map for in-flight cache requests?** O(1) average lookup of pending promises by canonical key.
+138. **How is longest streak computed?** Sort unique active day strings, linear scan counting consecutive days (compare with previous + 1 day).
+139. **Why bound `page_size` ≤ 40 and library page ≤ 50?** Prevents memory/bandwidth abuse and unbounded queries.
+140. **Difference between offset and cursor pagination?** Offset skips rows and degrades on large data; cursor compares `(createdAt, id)` and is stable for feeds/notifications.
+141. **What is a composite index used for here?** `(userId, createdAt, id)` serves feed filtering + ordering; `(gameId, createdAt)` serves review lists.
+142. **What is ACID in the review submission flow?** Review upsert, activity event, and mentions run in one transaction: atomic, consistent, isolated, durable.
+143. **What is write skew and where could it occur?** Concurrent follow and block could both pass checks; Serializable transactions prevent it.
+144. **What is an idempotency key in GameLog?** `Notification.dedupeKey`, `JobRun.jobId`, composite PKs for likes/follows.
+145. **JWT vs opaque session token tradeoff?** JWT avoids signing lookup for stateless checks but GameLog still checks DB sessions for revocation; opaque tokens would always need DB lookup but reveal nothing.
+146. **Why `HttpOnly` and `SameSite`?** HttpOnly blocks JavaScript theft; SameSite limits cross-site cookie sending; Secure forces HTTPS.
+147. **What is CORS and why does the server still check Origin?** CORS is browser-enforced for reading responses; the Origin check also blocks cross-origin mutations and is tested with supertest.
+148. **What is a cache stampede?** Many concurrent misses loading the same value; singleflight Map collapses them.
+149. **What is a cold start in recommendations and in hosting?** ML: user without signals gets fallback; hosting: Render free instance wakes slowly after sleep.
+150. **What is DST and how is it handled?** Day boundaries can be 23/25 hours; Temporal converts local dates to UTC instants correctly.
+151. **Why use `RepeatableRead` for review aggregates?** A concurrent insert between the list, average, and distribution queries would make the response inconsistent.
+152. **What is N+1 and how is it avoided?** Querying per row in a loop; avoided via Prisma includes and batched groupBy.
+153. **What is the difference between hashing and encryption?** Hashing is one-way (passwords/tokens); encryption is reversible (not used for passwords).
+154. **What is formula injection in CSV?** Spreadsheet execution of cells starting with =,+,-,@; neutralized by prefixing `'`.
+155. **Why partition `ActivityEvent`/`Notification` at 100k+ users?** Large tables slow indexes/vacuum; time/user partitions allow pruning and parallel maintenance (hypothetical plan).
+156. **What is a read replica and when to use it?** A read-only copy for analytics/feeds to offload the primary; replication lag must be acceptable.
+157. **What is the CAP tradeoff for this design?** During a partition, PostgreSQL primary chooses consistency (CP); Redis cache is ephemeral/available (AP) and degrades gracefully.
+158. **Explain failure/retry/backoff in BullMQ.** Failed jobs retry up to 5 times with exponential delay starting 2 s; each attempt records a `JobRun`.
+159. **What is graceful shutdown?** Stop accepting work, finish in-flight jobs, close connections within a timeout, then exit; implemented in `worker.ts` and `server.ts`.
+160. **How would you test a race condition here?** Fire concurrent requests with `Promise.all` against real PostgreSQL and assert allowed outcome sets: `[201,409]` adds, `[200,409]` updates, one like/one notification, one review row.
 
 ---
 
-## 4. System Design Evolution Exercise
-
-Sketch this whiteboard flow during interviews:
+## 3. Whiteboard system design evolution
 
 ```text
-Client (React PWA on CDN)
-   │ HTTPS (Same-site reverse proxy / custom domain)
+Client (React SPA on CDN)
+   │ HTTPS, same-site proxy
    ▼
 Load Balancer / API Gateway
-   ├── Stateless API Replicas (Express + Prisma + Socket.IO w/ Redis Adapter)
-   │      ├── PostgreSQL Primary (Writes) + Read Replicas (Analytics / Feeds)
-   │      ├── Redis Cluster (Cache-aside + Rate Limiting + Pub/Sub + BullMQ)
-   │      └── External APIs (RAWG via circuit breaker, Cloudinary, SMTP, OAuth)
-   └── Worker Pool (BullMQ: emails, release alerts, batch recs, analytics rollups)
+   ├── Stateless API Replicas (Express + Prisma + Socket.IO w/ Redis adapter)
+   │      ├── PostgreSQL Primary (writes) + Read Replicas (analytics/feeds)
+   │      ├── Redis (cache-aside + shared rate limits + Socket.IO adapter + BullMQ)
+   │      └── External APIs (RAWG circuit breaker, Cloudinary, SMTP, OAuth)
+   └── Worker Pool (BullMQ: emails, release alerts, recs snapshot, analytics rollups)
 ```
 
-Emphasize which pieces are **implemented today** (single API + PostgreSQL + optional Redis cache + Socket.IO + cleanup script) versus **planned horizontal scale-out**.
+State clearly: implemented today = single API + worker + PostgreSQL + optional Redis cache + process-local Socket.IO + cleanup/release jobs. Planned = Redis adapter, shared rate-limit store, read replicas, hybrid feed, partitioning, search service, precomputed recommendations. Use `docs/SYSTEM_DESIGN.md` for the 1k/10k/100k/1M table.
+
+---
+
+## 4. Final honest status to mention in interviews
+
+- Local quality gates executed: see final report in `docs/ACCEPTANCE_AUDIT.md` (format, lint, typecheck, build, API/web/E2E tests, coverage, Docker rebuild/health, secrets scan).
+- **Not done:** public deployment, live RAWG key, live Google/GitHub OAuth, Cloudinary, production SMTP, remote GitHub Actions run, k6/VU load test, real-user recommendation evaluation.
+- All performance and recommendation numbers are local/synthetic and labelled as such.

@@ -1,42 +1,67 @@
 # CI/CD
 
-## Continuous integration
+## Workflows
 
-`.github/workflows/ci.yml` runs on every push and pull request. It is a single `verify` job on `ubuntu-latest` with a 30-minute timeout and these service containers:
+### `.github/workflows/ci.yml` (CI on push and pull request)
 
-- PostgreSQL 17 (`gamelog_test` database on port 5432)
-- Redis 7.4 (port 6379; the API uses it as an optional cache and reports it from `/ready`)
-- Mailpit (SMTP 1025, HTTP 8025; used by the Playwright journey to read verification mail)
+Single `verify` job on `ubuntu-latest`, 30-minute timeout, concurrency group cancels superseded runs, `permissions: contents: read`. Service containers:
 
-Environment variables set for the job: `DATABASE_URL`, `DIRECT_URL`, `TEST_DATABASE_URL` (all pointing at the service PostgreSQL `gamelog_test`), `ACCESS_TOKEN_SECRET` (CI-only value), `REDIS_URL=redis://localhost:6379`, and `WEB_ORIGIN=http://localhost:5173`.
+- PostgreSQL 17 (`gamelog_test`)
+- Redis 7.4
+- Mailpit v1.27 (SMTP 1025, HTTP 8025)
 
-Steps, in order:
+Steps:
 
 1. Checkout, pnpm (version from `packageManager`), Node 22 with pnpm cache.
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm db:generate`, `prisma validate`, `pnpm db:deploy` (applies migrations to the CI test database).
-4. `pnpm format:check` (Prettier), `pnpm lint` (ESLint), `pnpm typecheck`.
-5. `pnpm test:coverage` (API Vitest + PostgreSQL integration tests with V8 coverage, uploaded as `backend-coverage`).
-6. `pnpm --filter @gamelog/web test` (React Testing Library).
-7. Install Chromium with Playwright, then `pnpm test:e2e` (13-step SPEC 21D journey on ports 3101/5174 using Mailpit and a synthetic test catalogue).
+3. `pnpm db:generate`, `prisma validate`, `pnpm db:deploy`.
+4. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`.
+5. `pnpm test:coverage` (API Vitest + PostgreSQL integration/edge tests, V8 coverage) and upload `apps/api/coverage/` artifact.
+6. `pnpm --filter @gamelog/web test`.
+7. Install Chromium and run `pnpm test:e2e` (API on 3101, web on 5174, synthetic catalogue, Mailpit).
 8. `pnpm build`, `pnpm audit --audit-level high`.
-9. Build the API and web Docker images, then Trivy scan both for HIGH/CRITICAL fixable vulnerabilities (`exit-code: 1`, `ignore-unfixed: true`).
-10. On failure, upload `test-results/` (Playwright context, screenshots, traces) as `playwright-results`.
+9. Build API and web Docker images.
+10. Trivy scan both images for HIGH/CRITICAL fixable vulnerabilities (`ignore-unfixed: true`).
+11. Upload `test-results/` on failure as `playwright-results`.
 
-`dependabot.yml` is present for dependency update pull requests.
+Dependabot config exists at `.github/dependabot.yml`.
 
-## What is verified locally vs. remotely
+### `.github/workflows/deploy.yml` (manual deployment)
 
-Local verification has run every non-Docker and Docker command above except a remote GitHub Actions execution. No workflow run has been observed on GitHub because pushing is not authorized in this workspace; the workflow YAML itself is the only unverified part of CI.
+Triggered only by `workflow_dispatch` with inputs `deploy_frontend` and `deploy_backend`. Jobs:
 
-## Continuous delivery
+- `verify`: install, generate Prisma client, typecheck, lint, build (does not run integration tests because deploy workflow does not currently spin up service containers; CI must already be green).
+- `deploy-backend`: protected `production` environment; POSTs `RENDER_API_DEPLOY_HOOK` and optionally `RENDER_WORKER_DEPLOY_HOOK`, then polls `PRODUCTION_API_BASE_URL/api/v1/ready` for up to ~5 minutes.
+- `deploy-frontend`: protected `production` environment; Vercel CLI pull/build/deploy with `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
 
-There is no deploy workflow. Deployment is blocked on provider accounts, credentials and authorization. When those exist, add a separate workflow that:
+Required GitHub secrets are listed in `docs/DEPLOYMENT_CHECKLIST.md` §2. The workflow has never executed against real infrastructure. Do not claim a deploy succeeded until the GitHub run and the smoke checks pass.
 
-- builds and pushes images tagged with the commit SHA to a registry,
-- deploys API and web separately,
-- runs `prisma migrate deploy` as a release step against the production database (never reset),
-- passes production secrets through the provider's secret store (never `.env` in git),
-- waits for `/api/v1/health` and `/api/v1/ready` after rollout and supports rollback.
+## Local equivalents
 
-Do not add deploy steps that assume credentials that are not configured.
+Run the same checks locally:
+
+```bash
+pnpm db:generate
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test:coverage          # requires local *_test PostgreSQL and TEST_DATABASE_URL
+pnpm --filter @gamelog/web test
+pnpm test:e2e               # requires Mailpit and free ports 3101/5174
+pnpm build
+pnpm audit --audit-level high
+docker build -f apps/api/Dockerfile -t gamelog-api:local .
+docker build -f apps/web/Dockerfile -t gamelog-web:local .
+```
+
+## Verified locally vs remotely
+
+- Locally executed in this workspace: format, lint, typecheck, API tests with coverage, web tests, E2E, build, audit, Docker builds/Compose health, benchmark, evaluation, visual audit.
+- **Not run remotely:** GitHub Actions CI and deploy workflows. Pushing is not authorized in this workspace, so workflow YAML is the only unverified part of CI/CD. GitHub branch protection and the `production` environment must be configured in repository settings by the owner.
+
+## Notes and limits
+
+- API rate limits are in-process; tests set high limits (`NODE_ENV=test`) so E2E does not hit them.
+- Playwright uses `channel: msedge` on win32 and bundled Chromium on Linux (see `playwright.config.ts`).
+- The deploy workflow does not push Docker images to a registry; Render builds from the repository and Vercel builds the frontend.
+- Rollback steps: `docs/DEPLOYMENT_CHECKLIST.md` §10.

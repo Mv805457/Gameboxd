@@ -1,28 +1,12 @@
-# Architecture
+# GameLog Architecture (overview)
 
-## Intended boundaries
+The canonical architecture document is [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). It contains Mermaid diagrams for the system context, request lifecycle, authentication flows, database ER model, and deployment view.
 
-```mermaid
-flowchart LR
-  Browser[React browser client] -->|HTTPS /api/v1| API[Express modular monolith]
-  API --> DB[(PostgreSQL)]
-  API --> RAWG[RAWG API]
-  API -. optional cache and queues .-> Redis[(Redis)]
-  Worker[Background worker] -. jobs .-> Redis
-  Worker --> DB
-  Worker --> Mail[Transactional email]
-```
+Quick summary:
 
-The diagram is a target, not a claim that every component exists. The web app owns presentation and server-state synchronization. The API owns validation, authentication, authorization, business rules and integrations. PostgreSQL is the source of truth. External providers are replaceable adapters and never receive browser-held secrets. Background work and Redis are introduced only with explicit operational behavior and tests.
+- **Monorepo**: `apps/web` (React 19, Vite, TanStack Query, Recharts), `apps/api` (Express 5, Zod, Prisma, Socket.IO, Pino, BullMQ worker), shared root tooling.
+- **Data**: PostgreSQL 17 via Prisma (20 models, 7 migrations); Redis 7.4 optional cache for public RAWG reads plus queue/heartbeat; Cloudinary or local disk for uploads.
+- **Runtime**: same-origin `/api` proxy (Vite dev, Nginx in Compose, Vercel/Render rewrite in production); HttpOnly refresh cookie + in-memory access JWT; Socket.IO hints on `/api/v1/socket.io`.
+- **Worker**: `apps/api/src/worker.ts` runs repeatable BullMQ jobs (release alerts, cleanup, analytics snapshot, recommendation count) with `JobRun` tracking, retries/backoff, `/health`, Redis heartbeat, graceful shutdown.
 
-The planned workspace uses `apps/web`, `apps/api`, and shared packages where sharing has a clear benefit. Routes/controllers translate HTTP; services enforce business rules; repositories isolate persistence. Validation occurs at the server boundary even when shared with the client. Versioned `/api/v1` routes have consistent error envelopes. Database constraints back up application checks.
-
-## Security and deployment intent
-
-Use Argon2id for passwords, short-lived access credentials and revocable, rotating refresh sessions in HttpOnly cookies. Cookie-authenticated mutations require CSRF protection and carefully restricted origins. Role and resource ownership checks are server-side. Authentication, email, OAuth and uploads are not considered production-ready until their full lifecycle and security tests exist. Avoid cross-site cookie dependence by deploying the API behind a same-site proxy or a shared domain.
-
-## Data and scaling intent
-
-Library entries and likes need database uniqueness. User-owned playtime should be derived from session records so edits and deletes cannot silently drift from totals. Social feed generation on read is simpler at early scale; fan-out on write may be appropriate only after measured demand. Redis is an optional acceleration layer, not the authoritative store. A queue worker needs idempotent jobs and must not silently lose work if Redis evicts keys.
-
-See `DECISIONS.md` for recorded tradeoffs and `PROGRESS.md` for implementation status.
+Related docs: [`docs/SYSTEM_DESIGN.md`](docs/SYSTEM_DESIGN.md), [`docs/DATABASE.md`](docs/DATABASE.md), [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md), [`docs/CACHING.md`](docs/CACHING.md), [`docs/BACKGROUND_JOBS.md`](docs/BACKGROUND_JOBS.md), [`docs/DEPLOYMENT_CHECKLIST.md`](docs/DEPLOYMENT_CHECKLIST.md).

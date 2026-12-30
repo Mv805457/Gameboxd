@@ -1,13 +1,39 @@
-# Deployment status and decisions
+# Deployment
 
-No public deployment has been performed. The application is not ready to be represented as production-complete: several requested features, privacy controls, operational checks and tests remain open in `TASKS.md`. Provider accounts, a RAWG key, SMTP credentials, production secrets and the owner's deployment authorization are required. Never use the Compose development password or sample token secret in production.
+GameLog is **prepared for deployment but not deployed**. `docs/DEPLOYMENT_CHECKLIST.md` is the authoritative step-by-step guide (providers, free tiers, credentials, registration links, smoke checks, rollback). This page summarizes the deployment artifacts and decisions.
 
-## Provider research (checked 2026-12-30)
+## Artifacts in the repository
 
-- [Render free services](https://render.com/docs/free) can spin down after inactivity, have ephemeral filesystems, and are explicitly not recommended by Render for production. A sleeping process cannot reliably run scheduled work. WebSocket support and quotas must be checked again at deployment time.
-- [Neon plans](https://neon.com/docs/introduction/plans) describe a free tier with usage limits and scale-to-zero. Use a pooled URL for application traffic and a direct URL for migrations where the selected provider supports both; verify SSL, connection limits, backup and restore before relying on it.
-- [Vercel's terms](https://vercel.com/legal/terms) limit Hobby to personal/non-commercial use. A same-site `/api` reverse proxy is needed for the current cookie design; a concrete, tested hosting configuration is still to be supplied.
-- [RAWG's API page](https://rawg.io/apidocs) lists the free plan as non-commercial and places some features on paid plans. Its [terms](https://rawg.io/tos_api) describe commercial eligibility differently. Confirm the agreement, permitted caching, attribution and quotas before deployment.
-- [BullMQ's production guidance](https://docs.bullmq.io/guide/going-to-production) requires durable queue storage and a no-eviction policy. No worker or managed Redis provider has yet been selected.
+| File                                                               | Purpose                                                                                                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `render.yaml`                                                      | Render Blueprint: `gamelog-api` web service, `gamelog-worker` background worker, optional `gamelog-web` static site with `/api/*` rewrite |
+| `vercel.json`                                                      | Vercel build settings, `/api/*` rewrite to the Render API, SPA fallback, cache/security headers                                           |
+| `deploy/production.env.example`                                    | Production environment template with required variables and placeholders                                                                  |
+| `.github/workflows/ci.yml`                                         | CI on push/PR (format, lint, typecheck, migrations, API/web/E2E tests, build, audit, Docker builds, Trivy scans)                          |
+| `.github/workflows/deploy.yml`                                     | Manual `workflow_dispatch` deploy with protected `production` environment (Render hooks + Vercel CLI)                                     |
+| `docker-compose.yml`, `apps/api/Dockerfile`, `apps/web/Dockerfile` | Local multi-service stack and multi-stage images                                                                                          |
+| `docs/DEPLOYMENT_CHECKLIST.md`                                     | Exact setup instructions and required credentials                                                                                         |
+| `docs/BACKUP_AND_RECOVERY.md`                                      | Backup, restore drills, rollback                                                                                                          |
 
-Before deployment: finish security and privacy work, configure a real TLS-enabled SMTP provider, create isolated managed services, set unique secrets and exact allowed origin, apply reviewed migrations with a direct database connection, test backups and restore, configure a same-site proxy including WebSocket upgrades, verify health/readiness and rollback, and run the complete post-deployment checklist. Do not create paid resources or publish without authorization.
+## Provider notes (verify current limits at signup)
+
+Outbound web fetch was unavailable when this checklist was finalized, so re-check current pricing/limits from the official links before creating resources:
+
+- **Render** (https://render.com/docs/free): free web services sleep after inactivity and have ephemeral disks; background workers are a paid service type. Plan `starter` is used for the worker in `render.yaml`.
+- **Vercel** (https://vercel.com/docs/limits): Hobby is for personal, non-commercial use. External `/api/*` rewrites proxy REST; Socket.IO WebSocket upgrades through that rewrite must be verified. The Render static web service is an alternative with a same-origin rewrite.
+- **Neon** (https://neon.com/docs/introduction/plans): pooled URL for runtime, direct URL for migrations, scale-to-zero; test restore/branching.
+- **Upstash** (https://upstash.com/docs/redis/overall/pricing): TLS URL; BullMQ needs no-eviction behavior for queue keys.
+- **Cloudinary** (https://cloudinary.com/pricing): required for durable uploads on ephemeral hosts.
+- **SMTP**: any transactional provider with TLS (port 465 / `SMTP_SECURE=true`).
+- **RAWG** (https://rawg.io/apidocs): free plan is non-commercial; verify terms and caching/attribution.
+
+## Required actions from the owner
+
+1. Create accounts: Render, Vercel, Neon, Upstash, Cloudinary, SMTP provider, RAWG; optional Google/GitHub OAuth apps and Sentry.
+2. Supply credentials in Render environment variables and GitHub secrets as listed in `docs/DEPLOYMENT_CHECKLIST.md` §2.
+3. Replace `https://gamelog-api.onrender.com` in `vercel.json` with the real Render URL (or use a custom domain).
+4. Set `WEB_ORIGIN` to the exact HTTPS frontend origin and OAuth redirect URIs accordingly.
+5. Push the repository (not done in this workspace), verify GitHub Actions CI passes, configure branch protection, then run the manual Deploy workflow or deploy from provider dashboards.
+6. Execute post-deploy smoke checks and one backup/restore drill.
+
+No paid resources should be created without explicit approval. Do not use Compose development passwords or the sample token secret in production.
