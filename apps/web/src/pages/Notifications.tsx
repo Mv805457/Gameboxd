@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { ErrorNotice } from '../components';
 import type { NotificationPage } from '../types';
 
-const descriptions: Record<string, string> = { FOLLOW: 'started following you.', FOLLOW_REQUEST: 'requested to follow you.', FOLLOW_ACCEPTED: 'accepted your follow request.', REVIEW_LIKE: 'found your review helpful.', COMMENT: 'commented on your review.', REPLY: 'replied to your comment.' };
+const descriptions: Record<string, string> = { FOLLOW: 'started following you.', FOLLOW_REQUEST: 'requested to follow you.', FOLLOW_ACCEPTED: 'accepted your follow request.', REVIEW_LIKE: 'found your review helpful.', COMMENT: 'commented on your review.', REPLY: 'replied to your comment.', MENTION: 'mentioned you.' };
 export default function Notifications() {
   const { call, user, loading } = useAuth();
   const client = useQueryClient();

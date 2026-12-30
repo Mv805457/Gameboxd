@@ -40,14 +40,18 @@ export function collectionRoutes(db: PrismaClient, provider: GameProvider) {
 
   router.post('/', requireAuth(db), async (req, res) => {
     const input = createSchema.parse(req.body);
-    const created = await db.collection.create({
-      data: {
-        userId: req.auth!.userId,
-        name: input.name,
-        description: input.description ?? null,
-        visibility: input.visibility,
-      },
-      include: collectionInclude,
+    const created = await db.$transaction(async (tx) => {
+      const collection = await tx.collection.create({
+        data: {
+          userId: req.auth!.userId,
+          name: input.name,
+          description: input.description ?? null,
+          visibility: input.visibility,
+        },
+        include: collectionInclude,
+      });
+      await tx.activityEvent.create({ data: { userId: req.auth!.userId, kind: 'COLLECTION_CREATED', visibility: input.visibility, data: { collectionId: collection.id } } });
+      return collection;
     });
     res.status(201).json({ data: created });
   });

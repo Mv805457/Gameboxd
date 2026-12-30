@@ -10,6 +10,16 @@ import { realtimeEvents } from '../realtime/events';
 
 const reviewInput = z.object({ externalId: z.number().int().positive(), ratingHalf: z.number().int().min(1).max(10), body: z.string().trim().min(1).max(10000), spoiler: z.boolean().default(false) });
 
+async function mentionRecipients(tx: Prisma.TransactionClient, body: string, actorId: string) {
+  const usernames = [...new Set([...body.matchAll(/@([a-zA-Z0-9_]{3,30})/g)].map((match) => match[1].toLowerCase()))];
+  if (!usernames.length) return [];
+  const users = await tx.user.findMany({
+    where: { username: { in: usernames }, suspendedAt: null, id: { not: actorId }, blocks: { none: { blockedId: actorId } }, blockedBy: { none: { blockerId: actorId } } },
+    select: { id: true },
+  });
+  return users.map((user) => user.id);
+}
+
 export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
   const router = Router();
   router.get('/', optionalAuth(db), async (req, res) => {
@@ -17,9 +27,23 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
       externalId: z.coerce.number().int().positive(),
       page: z.coerce.number().int().min(1).max(500).default(1),
       sort: z.enum(['recent', 'liked', 'highest', 'lowest']).default('recent'),
+      minRating: z.coerce.number().int().min(1).max(10).optional(),
+      maxRating: z.coerce.number().int().min(1).max(10).optional(),
+      spoilers: z.enum(['include', 'exclude', 'only']).default('include'),
+      friends: z.enum(['true']).optional(),
     }).parse(req.query);
     const viewer = req.auth?.userId;
     const where: Prisma.ReviewWhereInput = { game: { rawgId: query.externalId }, user: visibleUser(viewer) };
+    if (query.minRating !== undefined || query.maxRating !== undefined) {
+      where.ratingHalf = { ...(query.minRating !== undefined ? { gte: query.minRating } : {}), ...(query.maxRating !== undefined ? { lte: query.maxRating } : {}) };
+    }
+    if (query.spoilers === 'exclude') where.spoiler = false;
+    if (query.spoilers === 'only') where.spoiler = true;
+    if (query.friends === 'true') {
+      if (!viewer) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in to filter by friends.');
+      const follows = await db.follow.findMany({ where: { followerId: viewer, status: 'ACCEPTED' }, select: { followedId: true } });
+      where.user = { ...visibleUser(viewer), id: { in: follows.map((follow) => follow.followedId) } };
+    }
     const orderBy: Prisma.ReviewOrderByWithRelationInput[] =
       query.sort === 'liked' ? [{ likes: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'desc' }]
         : query.sort === 'highest' ? [{ ratingHalf: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
@@ -37,16 +61,24 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
     const input = reviewInput.parse(req.body);
     const game = await persistGame(db, await provider.detail(input.externalId));
     const { ratingHalf, body, spoiler } = input;
-    const review = await db.$transaction(async (tx) => {
+    const { saved, mentioned } = await db.$transaction(async (tx) => {
       const where = { userId_gameId: { userId: req.auth!.userId, gameId: game.id } };
       const saved = await tx.review.upsert({ where, create: { userId: req.auth!.userId, gameId: game.id, ratingHalf, body, spoiler }, update: { ratingHalf, body, spoiler } });
       await tx.activityEvent.createMany({
         data: [{ userId: req.auth!.userId, reviewId: saved.id, kind: 'REVIEW_PUBLISHED', visibility: 'PUBLIC', data: {} }],
         skipDuplicates: true,
       });
-      return saved;
+      const mentioned = await mentionRecipients(tx, body, req.auth!.userId);
+      if (mentioned.length) {
+        await tx.notification.createMany({
+          data: mentioned.map((userId) => ({ userId, actorId: req.auth!.userId, kind: 'MENTION', data: { reviewId: saved.id }, dedupeKey: `mention:review:${saved.id}:${userId}` })),
+          skipDuplicates: true,
+        });
+      }
+      return { saved, mentioned };
     });
-    res.json({ data: review });
+    for (const userId of mentioned) realtimeEvents.emit('notification', userId);
+    res.json({ data: saved });
   });
   router.delete('/:id', requireAuth(db), async (req, res) => {
     const id = z.string().min(1).parse(req.params.id);
@@ -91,9 +123,17 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
       const created = await tx.comment.create({ data: { reviewId: id, userId: req.auth!.userId, body: input.body, parentId: parent?.id }, include: { user: { select: { id: true, username: true, displayName: true } } } });
       const recipient = parent?.userId ?? review.userId;
       if (recipient !== req.auth!.userId) await tx.notification.create({ data: { userId: recipient, actorId: req.auth!.userId, kind: parent ? 'REPLY' : 'COMMENT', data: { reviewId: id, commentId: created.id }, dedupeKey: `comment:${created.id}:${recipient}` } });
-      return { comment: created, recipient, notified: recipient !== req.auth!.userId };
+      const mentioned = (await mentionRecipients(tx, input.body, req.auth!.userId)).filter((userId) => userId !== recipient);
+      if (mentioned.length) {
+        await tx.notification.createMany({
+          data: mentioned.map((userId) => ({ userId, actorId: req.auth!.userId, kind: 'MENTION', data: { reviewId: id, commentId: created.id }, dedupeKey: `mention:comment:${created.id}:${userId}` })),
+          skipDuplicates: true,
+        });
+      }
+      return { comment: created, recipient, notified: recipient !== req.auth!.userId, mentioned };
     });
     if (result.notified) realtimeEvents.emit('notification', result.recipient);
+    for (const userId of result.mentioned) realtimeEvents.emit('notification', userId);
     res.status(201).json({ data: result.comment });
   });
   return router;

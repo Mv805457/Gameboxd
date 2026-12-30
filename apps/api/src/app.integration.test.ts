@@ -8,6 +8,7 @@ import { createApp } from './app';
 import type { GameData, GameProvider } from './games/provider';
 import type { Mailer } from './mailer';
 import { attachRealtime } from './realtime/socket';
+import { cleanupExpired } from './maintenance/cleanup';
 
 const testUrl = process.env.TEST_DATABASE_URL;
 if (testUrl) {
@@ -25,7 +26,7 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     async sendVerification(email, token) { sent.push({ kind: 'verify', email, token }); },
     async sendPasswordReset(email, token) { sent.push({ kind: 'reset', email, token }); },
   };
-  const game: GameData = { externalId: 987654321, name: 'Synthetic integration fixture', slug: 'fixture', coverUrl: null, released: null, externalRating: null, description: null, website: null, genres: [], platforms: [], developers: [], publishers: [] };
+  const game: GameData = { externalId: 987654321, name: 'Synthetic integration fixture', slug: 'fixture', coverUrl: null, released: null, externalRating: null, description: null, website: null, genres: [{ id: 999002, name: 'Synthetic', slug: 'synthetic' }], platforms: ['PC'], developers: ['Synthetic Studio'], publishers: [], tags: [{ id: 1, name: 'Tag', slug: 'tag' }], screenshots: [], stores: [] };
   const provider: GameProvider = { async detail() { return game; }, async list() { return { count: 1, hasNext: false, results: [game] }; } };
   const app = createApp(db, mailer, provider);
   const server = createServer(app);
@@ -101,6 +102,13 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     await request(server).patch(`/api/v1/library/${entryId}`).set(authorization).send({ version: 1, status: 'PLAYING' }).expect(200);
     await request(server).patch(`/api/v1/library/${entryId}`).set(authorization).send({ version: 1, status: 'COMPLETED' }).expect(409);
     await request(server).patch(`/api/v1/library/${entryId}`).set(authorization).send({ version: 2, ratingHalf: 9, favorite: true }).expect(200);
+    const details = await request(server).patch(`/api/v1/library/${entryId}`).set(authorization).send({ version: 3, platform: 'PC', notes: 'Synthetic notes', startedAt: '2026-01-02', completedAt: '2026-02-03', replayCount: 2 }).expect(200);
+    expect(details.body.data).toMatchObject({ platform: 'PC', notes: 'Synthetic notes', replayCount: 2 });
+    expect(await db.activityEvent.count({ where: { userId, kind: 'FAVORITE_ADDED' } })).toBeGreaterThan(0);
+    for (const sort of ['updated', 'rating', 'name', 'status']) {
+      await request(server).get(`/api/v1/library?sort=${sort}`).set('Authorization', `Bearer ${access}`).expect(200);
+    }
+    await request(server).get(`/api/v1/games/${game.externalId}/similar`).expect(200);
     const recommendations = await request(server).get('/api/v1/recommendations').set('Authorization', `Bearer ${access}`).expect(200);
     expect(recommendations.body.data.items).toHaveLength(0);
     await request(server).post(`/api/v1/library/${entryId}/sessions`).set(authorization).send({ playedAt: new Date().toISOString(), durationMin: -5 }).expect(400);
@@ -111,12 +119,17 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     const today = new Date().toISOString().slice(0, 10);
     const activity = await request(server).get(`/api/v1/analytics/activity?from=${today}&to=${today}&timeZone=UTC`).set('Authorization', `Bearer ${access}`).expect(200);
     expect(activity.body.data).toMatchObject({ totalMinutes: 90, sessions: 1, longestStreak: 1 });
+    const summary = await request(server).get('/api/v1/analytics/summary').set('Authorization', `Bearer ${access}`).expect(200);
+    expect(summary.body.data).toMatchObject({ dropped: 0, backlog: 0, reviewActivity: { reviews: 0 } });
+    expect(summary.body.data.favoriteGenres).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Synthetic' })]));
+    expect(summary.body.data.mostPlayedGames[0]).toMatchObject({ name: 'Synthetic integration fixture', minutes: 90 });
     const exported = await request(server).get('/api/v1/analytics/export.json').set('Authorization', `Bearer ${access}`).expect(200);
     expect(exported.body.profile.username).toBe(username);
     expect(exported.body.profile.passwordHash).toBeUndefined();
     await request(server).get('/api/v1/analytics/library.csv').set('Authorization', `Bearer ${access}`).expect(200).expect('Content-Type', /text\/csv/);
     await request(server).delete(`/api/v1/library/sessions/${session.body.data.id}`).set(authorization).expect(204);
     expect((await request(server).get('/api/v1/analytics/summary').set('Authorization', `Bearer ${access}`).expect(200)).body.data.totalMinutes).toBe(0);
+    await request(server).patch('/api/v1/library/bulk').set(authorization).send({ ids: [entryId], status: 'REPLAY' }).expect(200).expect(({ body }) => expect(body.data.updated).toBe(1));
   }, 30_000);
 
   it('uses a single-use reset token and revokes existing sessions', async () => {
@@ -163,6 +176,11 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     const listing = await request(server).get(`/api/v1/reviews?externalId=${game.externalId}`).set('Authorization', `Bearer ${otherAccess}`).expect(200);
     expect(listing.body.data).toMatchObject({ count: 1, average: 4 });
     expect(listing.body.data.items[0]).toMatchObject({ id, likedByMe: true, _count: { likes: 1 } });
+    // Review filters: minimum rating, spoiler exclusion, and friends-only visibility.
+    expect((await request(server).get(`/api/v1/reviews?externalId=${game.externalId}&minRating=10`).expect(200)).body.data.count).toBe(0);
+    expect((await request(server).get(`/api/v1/reviews?externalId=${game.externalId}&spoilers=exclude`).expect(200)).body.data.count).toBe(1);
+    expect((await request(server).get(`/api/v1/reviews?externalId=${game.externalId}&friends=true`).set('Authorization', `Bearer ${otherAccess}`).expect(200)).body.data.count).toBe(0);
+    await request(server).get(`/api/v1/reviews?externalId=${game.externalId}&friends=true`).expect(401);
     expect(await db.notification.count({ where: { userId, kind: 'REVIEW_LIKE' } })).toBe(1);
     const comment = await request(server).post(`/api/v1/reviews/${id}/comments`).set(other).send({ body: 'Synthetic comment' }).expect(201);
     await request(server).patch(`/api/v1/comments/${comment.body.data.id}`).set(owner).send({ body: 'Not yours' }).expect(404);
@@ -172,8 +190,12 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     expect((await request(server).get(`/api/v1/reviews/${id}/comments`).expect(200)).body.data).toHaveLength(2);
     expect(await db.notification.count({ where: { userId, kind: 'COMMENT' } })).toBe(1);
     expect(await db.notification.count({ where: { userId: otherUserId, kind: 'REPLY' } })).toBe(1);
+    // @mentions notify visible recipients but not the author themselves.
+    await request(server).post(`/api/v1/reviews/${id}/comments`).set(owner).send({ body: `Hello @v${prefix} and @${username}` }).expect(201);
+    expect(await db.notification.count({ where: { userId: otherUserId, kind: 'MENTION' } })).toBe(1);
+    expect(await db.notification.count({ where: { userId, kind: 'MENTION' } })).toBe(0);
     await request(server).delete(`/api/v1/comments/${comment.body.data.id}`).set(other).expect(204);
-    expect((await request(server).get(`/api/v1/reviews/${id}/comments`).expect(200)).body.data).toHaveLength(0);
+    expect((await request(server).get(`/api/v1/reviews/${id}/comments`).expect(200)).body.data).toHaveLength(1);
     await request(server).delete(`/api/v1/reviews/${id}`).set(other).expect(403);
     await request(server).delete(`/api/v1/reviews/${id}/like`).set(other).expect(204);
     await request(server).delete(`/api/v1/reviews/${id}`).set(owner).expect(204);
@@ -254,6 +276,7 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     const owner = { ...write, Authorization: `Bearer ${access}` };
     const created = await request(server).post('/api/v1/collections').set(owner).send({ name: 'Favorites', description: 'Top picks', visibility: 'PRIVATE' }).expect(201);
     const colId: string = created.body.data.id;
+    expect(await db.activityEvent.count({ where: { userId, kind: 'COLLECTION_CREATED' } })).toBeGreaterThan(0);
     await request(server).put(`/api/v1/collections/${colId}/games`).set(owner).send({ externalId: game.externalId }).expect(200);
     // Idempotent duplicate add
     await request(server).put(`/api/v1/collections/${colId}/games`).set(owner).send({ externalId: game.externalId }).expect(200);
@@ -304,6 +327,23 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     await request(server).patch(`/api/v1/notifications/${notif.id}/read`).set(owner).expect(404);
     await request(server).post(`/api/v1/admin/users/${otherUserId}/restore`).set(owner).expect(204);
     await db.notification.delete({ where: { id: notif.id } });
+
+    // Concurrency: simultaneous profile updates both succeed without corruption.
+    const [profileA, profileB] = await Promise.all([
+      request(server).patch('/api/v1/users/me').set(owner).send({ bio: 'Concurrent bio A' }),
+      request(server).patch('/api/v1/users/me').set(owner).send({ bio: 'Concurrent bio B' }),
+    ]);
+    expect([profileA.status, profileB.status]).toEqual([200, 200]);
+    const finalBio = (await db.user.findUniqueOrThrow({ where: { id: userId } })).bio;
+    expect(['Concurrent bio A', 'Concurrent bio B']).toContain(finalBio);
+    await request(server).patch('/api/v1/users/me').set(owner).send({ bio: null }).expect(200);
+
+    // Concurrency: duplicate background cleanup runs are safe and remove expired rows.
+    const expiredSession = await db.session.create({ data: { userId, expiresAt: new Date(Date.now() - 1000), refreshTokens: { create: { digest: `expired-${prefix}`, expiresAt: new Date(Date.now() - 1000) } } } });
+    await db.actionToken.create({ data: { userId, digest: `expired-action-${prefix}`, purpose: 'VERIFY_EMAIL', expiresAt: new Date(Date.now() - 1000) } });
+    const [cleanA, cleanB] = await Promise.all([cleanupExpired(db), cleanupExpired(db)]);
+    expect(cleanA.deletedSessions + cleanB.deletedSessions).toBeGreaterThanOrEqual(1);
+    expect(await db.session.findUnique({ where: { id: expiredSession.id } })).toBeNull();
 
     // Concurrency: simultaneous duplicate library adds (delete first so race is fresh)
     const freshEntries = await db.libraryEntry.findMany({ where: { userId, game: { rawgId: game.externalId } } });

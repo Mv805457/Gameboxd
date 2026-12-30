@@ -5,19 +5,26 @@ import { AppError } from '../errors';
 const safeString = z.string().nullable().optional();
 const rawGame = z.object({
   id: z.number().int().positive(), name: z.string(), slug: safeString,
-  background_image: safeString, released: safeString, rating: z.number().nullable().optional(),
+  background_image: safeString, background_image_additional: safeString, released: safeString, rating: z.number().nullable().optional(),
   description_raw: safeString, website: safeString,
   genres: z.array(z.object({ id: z.number(), name: z.string(), slug: z.string() })).optional(),
   platforms: z.array(z.object({ platform: z.object({ id: z.number(), name: z.string() }) })).nullable().optional(),
   developers: z.array(z.object({ name: z.string() })).optional(),
   publishers: z.array(z.object({ name: z.string() })).optional(),
+  tags: z.array(z.object({ id: z.number(), name: z.string(), slug: z.string() })).optional(),
+  screenshots: z.array(z.object({ id: z.number(), image: z.string() })).optional(),
+  stores: z.array(z.object({ id: z.number(), store: z.object({ id: z.number(), name: z.string() }), url: safeString })).optional(),
 });
 
 export type GameData = {
   externalId: number; name: string; slug: string | null; coverUrl: string | null;
+  backgroundUrl?: string | null;
   released: string | null; externalRating: number | null; description: string | null;
   website: string | null; genres: { id: number; name: string; slug: string }[];
   platforms: string[]; developers: string[]; publishers: string[];
+  tags?: { id: number; name: string; slug: string }[];
+  screenshots?: { id: number; image: string }[];
+  stores?: { id: number; name: string; url: string | null }[];
 };
 export type GamePage = { count: number; results: GameData[]; hasNext: boolean };
 export interface GameProvider {
@@ -28,9 +35,12 @@ export interface GameProvider {
 function mapGame(raw: z.infer<typeof rawGame>): GameData {
   return {
     externalId: raw.id, name: raw.name, slug: raw.slug ?? null, coverUrl: raw.background_image ?? null,
+    backgroundUrl: raw.background_image_additional ?? null,
     released: raw.released ?? null, externalRating: raw.rating ?? null, description: raw.description_raw ?? null,
     website: raw.website ?? null, genres: raw.genres ?? [], platforms: raw.platforms?.map((item) => item.platform.name) ?? [],
     developers: raw.developers?.map((item) => item.name) ?? [], publishers: raw.publishers?.map((item) => item.name) ?? [],
+    tags: raw.tags ?? [], screenshots: raw.screenshots ?? [],
+    stores: raw.stores?.map((item) => ({ id: item.store.id, name: item.store.name, url: item.url ?? null })) ?? [],
   };
 }
 

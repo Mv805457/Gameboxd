@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { ErrorNotice } from '../components';
 
 type ActivityPage = { items: { id: string; kind: string; createdAt: string; user: { username: string; displayName: string | null }; game: { rawgId: number; name: string } | null }[]; nextCursor: string | null };
-const actions: Record<string, string> = { GAME_STARTED: 'started playing', GAME_COMPLETED: 'completed', REVIEW_PUBLISHED: 'reviewed' };
+const actions: Record<string, string> = { GAME_STARTED: 'started playing', GAME_COMPLETED: 'completed', REVIEW_PUBLISHED: 'reviewed', COLLECTION_CREATED: 'created a collection', FAVORITE_ADDED: 'favorited' };
 export default function Feed() {
   const { call, user, loading } = useAuth();
   const [cursors, setCursors] = useState<(string | null)[]>([null]);

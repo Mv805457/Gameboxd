@@ -22,6 +22,17 @@ export function gameRoutes(provider: GameProvider, cache?: CacheStore) {
     const data = cache ? await cache.wrap(buildCacheKey('games:list', params), 300, load) : await load();
     res.json({ data });
   });
+  router.get('/:id/similar', async (req, res) => {
+    const id = z.coerce.number().int().positive().parse(req.params.id);
+    const load = async () => {
+      const game = await provider.detail(id);
+      const genres = game.genres.map((genre) => genre.slug).slice(0, 3).join(',');
+      const page = await provider.list({ page: '1', page_size: '12', ...(genres ? { genres } : {}) });
+      return { results: page.results.filter((item) => item.externalId !== id).slice(0, 8) };
+    };
+    const data = cache ? await cache.wrap(buildCacheKey('games:similar', { id }), 900, load) : await load();
+    res.json({ data });
+  });
   router.get('/:id', async (req, res) => {
     const id = z.coerce.number().int().positive().parse(req.params.id);
     const load = () => provider.detail(id);

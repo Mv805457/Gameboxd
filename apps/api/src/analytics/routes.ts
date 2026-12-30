@@ -15,15 +15,42 @@ export function analyticsRoutes(db: PrismaClient) {
   router.use(requireAuth(db));
   router.get('/summary', async (req, res) => {
     const userId = req.auth!.userId;
-    const [groups, time, ratings] = await Promise.all([
+    const [groups, time, ratings, genreRows, platformRows, playedRows, reviewCount, likesReceived, commentsReceived] = await Promise.all([
       db.libraryEntry.groupBy({ by: ['status'], where: { userId }, _count: { _all: true } }),
       db.playSession.aggregate({ where: { entry: { userId } }, _sum: { durationMin: true } }),
       db.libraryEntry.aggregate({ where: { userId }, _avg: { ratingHalf: true } }),
+      db.gameGenre.groupBy({ by: ['genreId'], where: { game: { library: { some: { userId } } } }, _count: { _all: true } }),
+      db.playSession.groupBy({ by: ['platform'], where: { entry: { userId }, platform: { not: null } }, _sum: { durationMin: true } }),
+      db.playSession.groupBy({ by: ['entryId'], where: { entry: { userId } }, _sum: { durationMin: true } }),
+      db.review.count({ where: { userId } }),
+      db.reviewLike.count({ where: { review: { userId } } }),
+      db.comment.count({ where: { review: { userId } } }),
     ]);
     const counts = Object.fromEntries(groups.map((group) => [group.status, group._count._all]));
     const played = ['PLAYING', 'COMPLETED', 'ON_HOLD', 'DROPPED', 'REPLAY'].reduce((sum, key) => sum + (counts[key] ?? 0), 0);
     const completed = counts.COMPLETED ?? 0;
-    res.json({ data: { counts, played, completed, completionPercentage: played ? Math.round(completed / played * 100) : 0, totalMinutes: time._sum.durationMin ?? 0, averageRating: ratings._avg.ratingHalf === null ? null : ratings._avg.ratingHalf / 2 } });
+    const topGenres = genreRows.sort((a, b) => b._count._all - a._count._all).slice(0, 5);
+    const topPlatforms = platformRows.sort((a, b) => (b._sum.durationMin ?? 0) - (a._sum.durationMin ?? 0)).slice(0, 5);
+    const topPlayed = playedRows.sort((a, b) => (b._sum.durationMin ?? 0) - (a._sum.durationMin ?? 0)).slice(0, 5);
+    const [genreNames, entryGames] = await Promise.all([
+      topGenres.length ? db.genre.findMany({ where: { id: { in: topGenres.map((row) => row.genreId) } }, select: { id: true, name: true } }) : [],
+      topPlayed.length ? db.libraryEntry.findMany({ where: { id: { in: topPlayed.map((row) => row.entryId) } }, select: { id: true, game: { select: { name: true, rawgId: true } } } }) : [],
+    ]);
+    const genreName = new Map(genreNames.map((genre) => [genre.id, genre.name]));
+    const entryGame = new Map(entryGames.map((entry) => [entry.id, entry.game]));
+    res.json({
+      data: {
+        counts, played, completed, dropped: counts.DROPPED ?? 0,
+        backlog: (counts.WISHLIST ?? 0) + (counts.PLANNED ?? 0),
+        completionPercentage: played ? Math.round(completed / played * 100) : 0,
+        totalMinutes: time._sum.durationMin ?? 0,
+        averageRating: ratings._avg.ratingHalf === null ? null : ratings._avg.ratingHalf / 2,
+        favoriteGenres: topGenres.map((row) => ({ name: genreName.get(row.genreId) ?? `Genre ${row.genreId}`, count: row._count._all })),
+        topPlatforms: topPlatforms.map((row) => ({ platform: row.platform ?? 'Unknown', minutes: row._sum.durationMin ?? 0 })),
+        mostPlayedGames: topPlayed.map((row) => ({ name: entryGame.get(row.entryId)?.name ?? 'Unknown game', rawgId: entryGame.get(row.entryId)?.rawgId ?? null, minutes: row._sum.durationMin ?? 0 })),
+        reviewActivity: { reviews: reviewCount, likesReceived, commentsReceived },
+      },
+    });
   });
   router.get('/activity', async (req, res) => {
     const input = z.object({ from: z.string(), to: z.string(), timeZone: z.string().min(1).max(100) }).parse(req.query);

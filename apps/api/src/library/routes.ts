@@ -8,10 +8,12 @@ import { persistGame } from '../games/persist';
 
 const status = z.nativeEnum(LibraryStatus);
 const addSchema = z.object({ externalId: z.number().int().positive(), status });
+const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.').refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), 'Invalid date.');
 const updateSchema = z.object({
   version: z.number().int().positive(), status: status.optional(), ratingHalf: z.number().int().min(1).max(10).nullable().optional(),
   favorite: z.boolean().optional(), notes: z.string().max(5000).nullable().optional(), platform: z.string().max(100).nullable().optional(),
-  visibility: z.nativeEnum(Visibility).optional(),
+  visibility: z.nativeEnum(Visibility).optional(), startedAt: dateString.nullable().optional(), completedAt: dateString.nullable().optional(),
+  replayCount: z.number().int().min(0).max(10_000).optional(),
 });
 const sessionSchema = z.object({
   playedAt: z.string().datetime({ offset: true }).refine((date) => new Date(date).getTime() <= Date.now(), 'Session cannot be in the future.'),
@@ -23,10 +25,15 @@ export function libraryRoutes(db: PrismaClient, provider: GameProvider) {
   const router = Router();
   router.use(requireAuth(db));
   router.get('/', async (req, res) => {
-    const query = z.object({ status: status.optional(), search: z.string().trim().max(100).optional(), externalId: z.coerce.number().int().positive().optional(), page: z.coerce.number().int().min(1).max(10000).default(1) }).parse(req.query);
+    const query = z.object({ status: status.optional(), search: z.string().trim().max(100).optional(), externalId: z.coerce.number().int().positive().optional(), page: z.coerce.number().int().min(1).max(10000).default(1), sort: z.enum(['updated', 'rating', 'name', 'status']).default('updated') }).parse(req.query);
     const where: Prisma.LibraryEntryWhereInput = { userId: req.auth!.userId, status: query.status, game: { rawgId: query.externalId, name: query.search ? { contains: query.search, mode: 'insensitive' } : undefined } };
+    const orderBy: Prisma.LibraryEntryOrderByWithRelationInput[] =
+      query.sort === 'rating' ? [{ ratingHalf: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }, { id: 'desc' }]
+        : query.sort === 'name' ? [{ game: { name: 'asc' } }, { id: 'asc' }]
+          : query.sort === 'status' ? [{ status: 'asc' }, { updatedAt: 'desc' }]
+            : [{ updatedAt: 'desc' }, { id: 'desc' }];
     const [entries, total] = await db.$transaction([
-      db.libraryEntry.findMany({ where, include: { game: true }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], skip: (query.page - 1) * 50, take: 50 }),
+      db.libraryEntry.findMany({ where, include: { game: true }, orderBy, skip: (query.page - 1) * 50, take: 50 }),
       db.libraryEntry.count({ where }),
     ]);
     const totals = await db.playSession.groupBy({ by: ['entryId'], where: { entryId: { in: entries.map((entry) => entry.id) } }, _sum: { durationMin: true } });
@@ -46,15 +53,35 @@ export function libraryRoutes(db: PrismaClient, provider: GameProvider) {
     });
     res.status(201).json({ data: entry });
   });
+  router.patch('/bulk', async (req, res) => {
+    const input = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(100), status }).parse(req.body);
+    const updated = await db.$transaction(async (tx) => {
+      const entries = await tx.libraryEntry.findMany({ where: { id: { in: input.ids }, userId: req.auth!.userId }, select: { id: true, status: true, visibility: true } });
+      if (!entries.length) throw new AppError(404, 'NOT_FOUND', 'No matching library entries.');
+      const result = await tx.libraryEntry.updateMany({ where: { id: { in: entries.map((entry) => entry.id) }, userId: req.auth!.userId }, data: { status: input.status, version: { increment: 1 } } });
+      const changed = entries.filter((entry) => entry.status !== input.status);
+      if (changed.length && (input.status === 'PLAYING' || input.status === 'COMPLETED')) {
+        await tx.activityEvent.createMany({ data: changed.map((entry) => ({ userId: req.auth!.userId, entryId: entry.id, kind: input.status === 'PLAYING' ? 'GAME_STARTED' : 'GAME_COMPLETED', visibility: entry.visibility, data: {} })) });
+      }
+      return result.count;
+    });
+    res.json({ data: { updated } });
+  });
   router.patch('/:id', async (req, res) => {
-    const { version, ...data } = updateSchema.parse(req.body);
+    const { version, startedAt, completedAt, ...rest } = updateSchema.parse(req.body);
+    const data = {
+      ...rest,
+      ...(startedAt !== undefined ? { startedAt: startedAt ? new Date(`${startedAt}T00:00:00Z`) : null } : {}),
+      ...(completedAt !== undefined ? { completedAt: completedAt ? new Date(`${completedAt}T00:00:00Z`) : null } : {}),
+    };
     const entry = await db.$transaction(async (tx) => {
-      const previous = await tx.libraryEntry.findFirst({ where: { id: req.params.id, userId: req.auth!.userId, version }, select: { status: true } });
+      const previous = await tx.libraryEntry.findFirst({ where: { id: req.params.id, userId: req.auth!.userId, version }, select: { status: true, favorite: true } });
       if (!previous) throw new AppError(409, 'STALE_OR_MISSING', 'This entry changed or no longer exists. Refresh and try again.');
       const result = await tx.libraryEntry.updateMany({ where: { id: req.params.id, userId: req.auth!.userId, version }, data: { ...data, version: { increment: 1 } } });
       if (!result.count) throw new AppError(409, 'STALE_OR_MISSING', 'This entry changed or no longer exists. Refresh and try again.');
       const updated = await tx.libraryEntry.findUniqueOrThrow({ where: { id: req.params.id }, include: { game: true } });
       if (data.status && data.status !== previous.status && (data.status === 'PLAYING' || data.status === 'COMPLETED')) await tx.activityEvent.create({ data: { userId: req.auth!.userId, entryId: updated.id, kind: data.status === 'PLAYING' ? 'GAME_STARTED' : 'GAME_COMPLETED', visibility: updated.visibility, data: {} } });
+      if (data.favorite === true && !previous.favorite) await tx.activityEvent.create({ data: { userId: req.auth!.userId, entryId: updated.id, kind: 'FAVORITE_ADDED', visibility: updated.visibility, data: {} } });
       return updated;
     });
     res.json({ data: entry });
