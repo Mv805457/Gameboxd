@@ -1,0 +1,359 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum TokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+enum LibraryStatus {
+  WISHLIST
+  PLANNED
+  PLAYING
+  COMPLETED
+  ON_HOLD
+  DROPPED
+  REPLAY
+}
+
+enum Visibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+enum ReportTarget {
+  USER
+  REVIEW
+  COMMENT
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  username      String    @unique
+  passwordHash  String
+  emailVerifiedAt DateTime?
+  role          Role      @default(USER)
+  suspendedAt   DateTime?
+  displayName   String?
+  bio           String?   @db.VarChar(500)
+  avatarUrl     String?
+  bannerUrl     String?
+  isPrivate     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  actionTokens  ActionToken[]
+  library       LibraryEntry[]
+  reviews       Review[]
+  reviewLikes   ReviewLike[]
+  comments      Comment[]
+  following     Follow[]  @relation("Follower")
+  followers     Follow[]  @relation("Followed")
+  blocks        Block[]   @relation("Blocker")
+  blockedBy     Block[]   @relation("Blocked")
+  notifications Notification[] @relation("NotificationRecipient")
+  sentNotifications Notification[] @relation("NotificationActor")
+  activities    ActivityEvent[]
+  collections   Collection[]
+  reportsFiled  Report[] @relation("ReportAuthor")
+  reportsResolved Report[] @relation("ReportResolver")
+  auditActions  AuditLog[]
+}
+
+model Session {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  userAgent    String?        @db.VarChar(256)
+  createdAt    DateTime       @default(now())
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  digest     String   @unique
+  sessionId  String
+  session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([expiresAt])
+}
+
+model ActionToken {
+  id        String       @id @default(cuid())
+  digest    String       @unique
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   TokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+model Game {
+  id          String         @id @default(cuid())
+  rawgId      Int            @unique
+  slug        String?
+  name        String
+  coverUrl    String?
+  releasedAt  DateTime?      @db.Date
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  genres      GameGenre[]
+  library     LibraryEntry[]
+  reviews     Review[]
+  collections CollectionGame[]
+}
+
+model Genre {
+  id       Int         @id
+  name     String
+  slug     String      @unique
+  games    GameGenre[]
+}
+
+model GameGenre {
+  gameId  String
+  genreId Int
+  game    Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, genreId])
+  @@index([genreId])
+}
+
+model LibraryEntry {
+  id          String        @id @default(cuid())
+  userId      String
+  gameId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game        Game          @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  status      LibraryStatus
+  ratingHalf  Int?
+  platform    String?
+  startedAt   DateTime?     @db.Date
+  completedAt DateTime?     @db.Date
+  replayCount Int           @default(0)
+  notes       String?       @db.VarChar(5000)
+  favorite    Boolean       @default(false)
+  visibility  Visibility    @default(PRIVATE)
+  version     Int           @default(1)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  sessions    PlaySession[]
+  activities  ActivityEvent[]
+
+  @@unique([userId, gameId])
+  @@index([userId, status, updatedAt])
+}
+
+model PlaySession {
+  id          String       @id @default(cuid())
+  entryId     String
+  entry       LibraryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  playedAt    DateTime
+  durationMin Int
+  platform    String?
+  notes       String?      @db.VarChar(5000)
+  progress    Int?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([entryId, playedAt])
+}
+
+model Review {
+  id         String       @id @default(cuid())
+  userId     String
+  gameId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game       Game         @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  ratingHalf Int
+  body       String       @db.VarChar(10000)
+  spoiler    Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  likes      ReviewLike[]
+  comments   Comment[]
+  activities ActivityEvent[]
+
+  @@unique([userId, gameId])
+  @@index([gameId, createdAt])
+}
+
+model ReviewLike {
+  userId    String
+  reviewId  String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, reviewId])
+  @@index([reviewId])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  reviewId  String
+  userId    String
+  parentId  String?
+  review    Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  body      String    @db.VarChar(2000)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([reviewId, createdAt])
+}
+
+model Follow {
+  followerId String
+  followedId String
+  follower   User         @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User         @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+  status     FollowStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+
+  @@id([followerId, followedId])
+  @@index([followedId, status])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actor     User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  kind      String
+  data      Json
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([actorId])
+}
+
+model ActivityEvent {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId    String?
+  entry      LibraryEntry? @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  reviewId   String?
+  review     Review? @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  kind       String
+  data       Json
+  visibility Visibility @default(PRIVATE)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt, id])
+  @@index([entryId])
+  @@unique([reviewId, kind])
+}
+
+model Collection {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String           @db.VarChar(100)
+  description String?          @db.VarChar(1000)
+  visibility  Visibility       @default(PRIVATE)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  games       CollectionGame[]
+
+  @@index([userId, createdAt])
+}
+
+model CollectionGame {
+  collectionId String
+  gameId       String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  game         Game       @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  addedAt      DateTime   @default(now())
+
+  @@id([collectionId, gameId])
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  reporterId  String?
+  reporter    User?        @relation("ReportAuthor", fields: [reporterId], references: [id], onDelete: SetNull)
+  targetType  ReportTarget
+  targetId    String
+  reason      String       @db.VarChar(1000)
+  status      ReportStatus @default(OPEN)
+  resolvedById String?
+  resolvedBy  User?        @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  resolvedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}
