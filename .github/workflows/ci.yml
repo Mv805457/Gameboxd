@@ -43,7 +43,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
       WEB_ORIGIN: http://localhost:5173
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
