@@ -58,5 +58,8 @@ export function requireRole(...roles: Role[]): RequestHandler {
 }
 
 export function optionalAuth(db: PrismaClient): RequestHandler {
-  return (req, res, next) => req.get('authorization') ? requireAuth(db)(req, res, next) : next();
+  return async (req, res, next) => {
+    if (!req.get('authorization')) { next(); return; }
+    await requireAuth(db)(req, res, next);
+  };
 }

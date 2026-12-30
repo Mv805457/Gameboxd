@@ -47,7 +47,10 @@ export function notificationRoutes(db: PrismaClient) {
   });
   router.patch('/:id/read', async (req, res) => {
     const id = z.string().min(1).max(100).parse(req.params.id);
-    const updated = await db.notification.updateMany({ where: { id, userId: req.auth!.userId }, data: { readAt: new Date() } });
+    const userId = req.auth!.userId;
+    const blocks = await db.block.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } });
+    const blockedIds = blocks.map((block) => block.blockerId === userId ? block.blockedId : block.blockerId);
+    const updated = await db.notification.updateMany({ where: { id, ...visibleNotificationWhere(userId, blockedIds) }, data: { readAt: new Date() } });
     if (!updated.count) throw new AppError(404, 'NOT_FOUND', 'Notification not found.');
     res.status(204).end();
   });

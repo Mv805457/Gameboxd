@@ -59,6 +59,11 @@ export function createApp(db: PrismaClient, mailer: Mailer, provider: GameProvid
     const redis = cache ? await cache.ping() : 'disabled';
     res.json({ data: { status: 'ready', database: 'connected', redis } });
   });
+  const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.NODE_ENV === 'test' ? 10_000 : 600, standardHeaders: 'draft-7', legacyHeaders: false });
+  app.use('/api/v1', (req, res, next) => {
+    if (req.path === '/health' || req.path === '/ready') { next(); return; }
+    apiLimiter(req, res, next);
+  });
   app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: config.NODE_ENV === 'test' ? 1000 : 60, standardHeaders: 'draft-7', legacyHeaders: false }), authRoutes(db, mailer));
   app.use('/api/v1/games', gameRoutes(provider, cache));
   app.use('/api/v1/library', libraryRoutes(db, provider));

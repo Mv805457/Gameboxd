@@ -50,6 +50,7 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     if (userId) await db.auditLog.deleteMany({ where: { actorId: userId } });
     if (userId) await db.user.deleteMany({ where: { id: userId } });
     if (otherUserId) await db.user.deleteMany({ where: { id: otherUserId } });
+    await db.user.deleteMany({ where: { email: `delete-${email}` } });
     await db.game.deleteMany({ where: { rawgId: game.externalId, library: { none: {} }, reviews: { none: {} } } });
     await realtime.close();
     await db.$disconnect();
@@ -60,6 +61,8 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     await request(server).post('/api/v1/auth/register').set(write).set('Origin', 'https://attacker.example').send({}).expect(403);
     await request(server).post('/api/v1/auth/register').set(write).send({ email, username, password: 'short' }).expect(400);
     await request(server).get('/api/v1/admin/overview').expect(401);
+    // A public optional-auth route must reject an invalid bearer instead of hanging.
+    await request(server).get('/api/v1/users?search=ab').set('Authorization', 'Bearer invalid-token').expect(401);
   });
 
   it('registers, verifies a single-use token, and logs in', async () => {
@@ -298,6 +301,7 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     const inboxSuspended = await request(server).get('/api/v1/notifications').set('Authorization', `Bearer ${access}`).expect(200);
     expect(inboxSuspended.body.data.items.some((item: { id: string }) => item.id === notif.id)).toBe(false);
     expect(inboxSuspended.body.data.unreadCount).toBe(0);
+    await request(server).patch(`/api/v1/notifications/${notif.id}/read`).set(owner).expect(404);
     await request(server).post(`/api/v1/admin/users/${otherUserId}/restore`).set(owner).expect(204);
     await db.notification.delete({ where: { id: notif.id } });
 
@@ -333,5 +337,22 @@ if (testUrl) suite('authentication and personal library against PostgreSQL', () 
     await request(server).delete(`/api/v1/admin/reviews/${savedReview.id}`).set(owner).expect(204);
     const audit = await request(server).get('/api/v1/admin/audit').set('Authorization', `Bearer ${access}`).expect(200);
     expect(audit.body.data.filter((item: { actorId: string }) => item.actorId === userId).map((item: { action: string }) => item.action)).toEqual(expect.arrayContaining(['COMMENT_REMOVED', 'REVIEW_REMOVED']));
+  }, 30_000);
+
+  it('deletes an account with password confirmation and cascades owned data', async () => {
+    const tempEmail = `delete-${email}`;
+    const tempUsername = `d${prefix}`;
+    await request(server).post('/api/v1/auth/register').set(write).send({ email: tempEmail, username: tempUsername, password }).expect(201);
+    const temp = await db.user.findUniqueOrThrow({ where: { email: tempEmail } });
+    const token = sent.find((message) => message.kind === 'verify' && message.email === tempEmail)!.token;
+    await request(server).post('/api/v1/auth/verify-email').set(write).send({ token }).expect(200);
+    const login = await request(server).post('/api/v1/auth/login').set(write).send({ email: tempEmail, password }).expect(200);
+    const auth = { ...write, Authorization: `Bearer ${login.body.data.accessToken}` };
+    await request(server).get('/api/v1/library').set(auth).expect(200);
+    await request(server).delete('/api/v1/auth/me').set(auth).send({ password: 'wrong-password' }).expect(401);
+    await request(server).delete('/api/v1/auth/me').set(auth).send({ password }).expect(204);
+    expect(await db.user.findUnique({ where: { id: temp.id } })).toBeNull();
+    expect(await db.session.count({ where: { userId: temp.id } })).toBe(0);
+    await request(server).get('/api/v1/auth/me').set(auth).expect(401);
   }, 30_000);
 });

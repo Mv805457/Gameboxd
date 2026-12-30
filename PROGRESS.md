@@ -39,3 +39,10 @@
   - `pnpm --filter @gamelog/api jobs:cleanup` (against `gamelog_test`): completed cleanly (`deletedSessions: 0, deletedRefreshTokens: 0, deletedActionTokens: 0`).
   - `pnpm test:e2e` (Playwright): **1 passed (21.0s)** — registration, Mailpit verification, synthetic catalogue discovery, wishlist, status changes, playtime, review, follow, live notification, logout.
 - **Still pending**: live RAWG verification (needs `RAWG_API_KEY`), OAuth credentials, avatar/banner uploads, Docker image rebuild with new `REDIS_URL` & latest code, Prettier formatting pass, multi-instance Socket.IO Redis adapter, cross-tab Web Locks refresh coordination, remote CI, k6 benchmarks, screenshots, and authorized public deployment.
+
+## 2026-12-30 — acceptance audit and STEP 4 fixes
+
+- Rebuilt Compose stack and verified live: 5/5 services healthy; `/api/v1/ready` `redis:"connected"`; after `docker compose stop redis`, `/ready` returned `redis:"unavailable"` and `/api/v1/games` still responded (503 because no RAWG key); restart restored `connected`.
+- Added `docs/SPEC.md`, rewrote `docs/ACCEPTANCE_AUDIT.md` against the real spec, and committed logical local commits.
+- **Security fixes**: `optionalAuth` now awaits rejected bearer tokens (returns 401 instead of hanging); `PATCH /notifications/:id/read` applies the visible-notification filter; added a general `/api/v1` rate limiter (high limit in test mode); added tests for invalid bearer on a public route, hidden-notification read (404), and successful password-confirmed account deletion with cascade.
+- Verified: API tests **25/25 passed (6 files)**, `pnpm typecheck`, `pnpm lint` passed.

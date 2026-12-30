@@ -38,3 +38,10 @@ All existing uncommitted GameLog work, `node_modules`, `.env`, and the running `
 2. Expand E2E Playwright coverage to exercise `/collections`, `/settings`, `/admin`, and `/analytics` CSV/JSON downloads.
 3. Add cross-tab Web Locks refresh coordination, remaining discovery filters/autocomplete, notification preferences, and review/friend filtering.
 4. Capture real application screenshots and finish remaining docs/CI checks before committing cleanly.
+
+## STEP 4 fixes (2026-12-30)
+
+- Rebuilt and ran Compose (5/5 healthy); verified `/api/v1/ready` and Redis stop/start degradation live.
+- Added `docs/SPEC.md` and rewrote `docs/ACCEPTANCE_AUDIT.md` against the actual spec; committed SPEC, audit, and earlier privacy/test/doc changes locally.
+- Security batch: fixed `optionalAuth` rejected-token handling (401, no hang), filtered `PATCH /notifications/:id/read` through `visibleNotificationWhere`, added global `/api/v1` rate limiting, and added integration tests for invalid bearer on public route, hidden notification read, and successful account deletion cascade. Verification: API **25/25 tests pass**, typecheck + lint pass.
+- Next: broken core features (library fields/sort/bulk, analytics metrics, game details metadata/similar, seed script), missing core features, frontend/concurrency/E2E tests, Prettier + CI workflow.
