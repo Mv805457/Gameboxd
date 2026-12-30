@@ -875,5 +875,222 @@ export const openapi = {
         responses: ok,
       },
     },
+    '/admin/jobs': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Recent background job runs',
+        security: bearer,
+        responses: ok,
+      },
+    },
+    '/auth/oauth/providers': {
+      get: {
+        tags: ['Authentication'],
+        summary: 'Report which OAuth providers are configured',
+        responses: ok,
+      },
+    },
+    '/auth/oauth/{provider}/start': {
+      get: {
+        tags: ['Authentication'],
+        summary: 'Start Google or GitHub sign-in (redirect)',
+        parameters: [
+          {
+            name: 'provider',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', enum: ['google', 'github'] },
+          },
+        ],
+        responses: { ...ok, '302': response('Redirect to provider') },
+      },
+      post: {
+        tags: ['Authentication'],
+        summary: 'Start OAuth link or reauthentication for a signed-in user',
+        security: securedWrite,
+        parameters: [
+          {
+            name: 'provider',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', enum: ['google', 'github'] },
+          },
+        ],
+        requestBody: json({
+          type: 'object',
+          properties: { mode: { type: 'string', enum: ['link', 'reauth'], default: 'link' } },
+        }),
+        responses: ok,
+      },
+    },
+    '/auth/oauth/{provider}/callback': {
+      get: {
+        tags: ['Authentication'],
+        summary: 'OAuth callback that exchanges the code and creates or links the account',
+        parameters: [
+          {
+            name: 'provider',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', enum: ['google', 'github'] },
+          },
+          { name: 'code', in: 'query', schema: { type: 'string' } },
+          { name: 'state', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: { ...ok, '302': response('Redirect to web app') },
+      },
+    },
+    '/search/history': {
+      get: {
+        tags: ['Search'],
+        summary: 'List recent search history',
+        security: bearer,
+        responses: ok,
+      },
+      post: {
+        tags: ['Search'],
+        summary: 'Record a search query',
+        security: securedWrite,
+        requestBody: json({
+          type: 'object',
+          required: ['query'],
+          properties: { query: { type: 'string', maxLength: 100 } },
+        }),
+        responses: { ...ok, '201': response('Recorded') },
+      },
+      delete: {
+        tags: ['Search'],
+        summary: 'Clear search history',
+        security: securedWrite,
+        responses: { ...ok, '204': response('Cleared') },
+      },
+    },
+    '/search/saved': {
+      get: {
+        tags: ['Search'],
+        summary: 'List saved searches',
+        security: bearer,
+        responses: ok,
+      },
+      post: {
+        tags: ['Search'],
+        summary: 'Save a search query',
+        security: securedWrite,
+        requestBody: json({
+          type: 'object',
+          required: ['name', 'query'],
+          properties: {
+            name: { type: 'string', maxLength: 100 },
+            query: { type: 'object', additionalProperties: true },
+          },
+        }),
+        responses: { ...ok, '201': response('Saved') },
+      },
+    },
+    '/search/saved/{id}': {
+      delete: {
+        tags: ['Search'],
+        summary: 'Delete a saved search',
+        security: securedWrite,
+        parameters: [id],
+        responses: { ...ok, '204': response('Deleted') },
+      },
+    },
+    '/journal': {
+      get: {
+        tags: ['Journal'],
+        summary: 'Daily journal sessions, milestones, days, and months for a date range',
+        security: bearer,
+        parameters: [
+          { name: 'from', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+          { name: 'timeZone', in: 'query', schema: { type: 'string', default: 'UTC' } },
+        ],
+        responses: ok,
+      },
+    },
+    '/journal/calendar': {
+      get: {
+        tags: ['Journal'],
+        summary: 'Calendar month view of play sessions',
+        security: bearer,
+        parameters: [
+          {
+            name: 'month',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', example: '2026-12' },
+          },
+          { name: 'timeZone', in: 'query', schema: { type: 'string', default: 'UTC' } },
+        ],
+        responses: ok,
+      },
+    },
+    '/notifications/preferences': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'Read notification preferences',
+        security: bearer,
+        responses: ok,
+      },
+      patch: {
+        tags: ['Notifications'],
+        summary: 'Update notification preferences',
+        security: securedWrite,
+        requestBody: json({
+          type: 'object',
+          properties: {
+            follow: { type: 'boolean' },
+            followRequest: { type: 'boolean' },
+            reviewLike: { type: 'boolean' },
+            comment: { type: 'boolean' },
+            reply: { type: 'boolean' },
+            mention: { type: 'boolean' },
+            releaseAlert: { type: 'boolean' },
+          },
+        }),
+        responses: ok,
+      },
+    },
+    '/users/me/avatar': {
+      post: {
+        tags: ['Profiles'],
+        summary: 'Upload an avatar image (JPEG, PNG, WebP, GIF, max 5 MB)',
+        security: securedWrite,
+        responses: ok,
+      },
+    },
+    '/users/me/banner': {
+      post: {
+        tags: ['Profiles'],
+        summary: 'Upload a profile banner image (JPEG, PNG, WebP, GIF, max 5 MB)',
+        security: securedWrite,
+        responses: ok,
+      },
+    },
+    '/users/{id}/mute': {
+      put: {
+        tags: ['Social'],
+        summary: 'Mute a user so their activity is hidden from your feed',
+        security: securedWrite,
+        parameters: [id],
+        responses: { ...ok, '204': response('Muted') },
+      },
+      delete: {
+        tags: ['Social'],
+        summary: 'Unmute a user',
+        security: securedWrite,
+        parameters: [id],
+        responses: { ...ok, '204': response('Unmuted') },
+      },
+    },
+    '/social/mutes': {
+      get: {
+        tags: ['Social'],
+        summary: 'List muted users',
+        security: bearer,
+        responses: ok,
+      },
+    },
   },
 };

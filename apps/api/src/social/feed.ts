@@ -19,6 +19,7 @@ export function feedRoutes(db: PrismaClient) {
             followers: { some: { followerId: userId, status: 'ACCEPTED' } },
             blocks: { none: { blockedId: userId } },
             blockedBy: { none: { blockerId: userId } },
+            mutedBy: { none: { muterId: userId } },
           },
           OR: [
             { entry: { is: { visibility: { in: ['PUBLIC', 'FOLLOWERS'] } } } },

@@ -32,10 +32,13 @@ export const emailOnlySchema = z.object({ email: emailSchema });
 export const tokenSchema = z.object({ token: z.string().min(20).max(200) });
 export const resetSchema = tokenSchema.extend({ password: passwordSchema });
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1).max(128),
+  currentPassword: z.string().min(1).max(128).optional(),
   newPassword: passwordSchema,
 });
-export const deleteAccountSchema = z.object({ password: z.string().min(1).max(128) });
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1).max(128).optional(),
+  reauthToken: z.string().min(20).max(200).optional(),
+});
 export const usernameQuerySchema = z.object({ username: usernameSchema });
 
 type UserView = {
@@ -44,6 +47,11 @@ type UserView = {
   displayName: string | null;
   email: string;
   role: string;
+  passwordHash?: string | null;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  favoriteGenres?: string[];
+  favoritePlatforms?: string[];
 };
 const publicUser = (user: UserView) => ({
   id: user.id,
@@ -51,6 +59,11 @@ const publicUser = (user: UserView) => ({
   displayName: user.displayName,
   email: user.email,
   role: user.role,
+  avatarUrl: user.avatarUrl ?? null,
+  bannerUrl: user.bannerUrl ?? null,
+  favoriteGenres: user.favoriteGenres ?? [],
+  favoritePlatforms: user.favoritePlatforms ?? [],
+  hasPassword: Boolean(user.passwordHash),
 });
 let dummyHash: Promise<string> | undefined;
 
@@ -233,8 +246,14 @@ export function createAuthService(db: PrismaClient, mailer: Mailer) {
       where: { id: userId },
       select: { passwordHash: true },
     });
-    if (!user || !(await verifyPassword(user.passwordHash, input.currentPassword))) {
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect.');
+    if (!user) throw new AppError(404, 'NOT_FOUND', 'Account not found.');
+    if (user.passwordHash) {
+      if (
+        !input.currentPassword ||
+        !(await verifyPassword(user.passwordHash, input.currentPassword))
+      ) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect.');
+      }
     }
     const passwordHash = await hashPassword(input.newPassword);
     const revokedSessions = await db.$transaction(async (tx) => {
@@ -254,13 +273,48 @@ export function createAuthService(db: PrismaClient, mailer: Mailer) {
     for (const sid of revokedSessions) realtimeEvents.emit('session-revoked', sid);
   }
 
-  async function deleteAccount(userId: string, password: string) {
+  async function deleteAccount(userId: string, input: z.infer<typeof deleteAccountSchema>) {
     const user = await db.user.findUnique({
       where: { id: userId },
       select: { passwordHash: true },
     });
-    if (!user || !(await verifyPassword(user.passwordHash, password))) {
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Password is incorrect.');
+    if (!user) throw new AppError(404, 'NOT_FOUND', 'Account not found.');
+    if (user.passwordHash) {
+      if (!input.password || !(await verifyPassword(user.passwordHash, input.password))) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Password is incorrect.');
+      }
+    } else {
+      if (!input.reauthToken)
+        throw new AppError(
+          401,
+          'REAUTH_REQUIRED',
+          'Re-authenticate with your sign-in provider before deleting this account.',
+        );
+      const action = await db.actionToken.findUnique({
+        where: { digest: tokenDigest(input.reauthToken) },
+      });
+      if (
+        !action ||
+        action.userId !== userId ||
+        action.purpose !== 'REAUTH_DELETE' ||
+        action.usedAt ||
+        action.expiresAt <= new Date()
+      )
+        throw new AppError(
+          401,
+          'REAUTH_REQUIRED',
+          'Re-authentication expired. Please verify again.',
+        );
+      const consumed = await db.actionToken.updateMany({
+        where: { id: action.id, userId, usedAt: null, expiresAt: { gt: new Date() } },
+        data: { usedAt: new Date() },
+      });
+      if (consumed.count !== 1)
+        throw new AppError(
+          401,
+          'REAUTH_REQUIRED',
+          'Re-authentication expired. Please verify again.',
+        );
     }
     await db.user.delete({ where: { id: userId } });
     realtimeEvents.emit('user-sessions-revoked', userId);

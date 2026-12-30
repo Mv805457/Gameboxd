@@ -18,6 +18,22 @@ const environment = z.object({
   SMTP_SECURE: z.enum(['true', 'false']).default('false'),
   MAIL_FROM: z.string().default('GameLog <noreply@example.test>'),
   REDIS_URL: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_OAUTH_BASE_URL: z.string().url().default('https://accounts.google.com'),
+  GOOGLE_TOKEN_URL: z.string().url().default('https://oauth2.googleapis.com/token'),
+  GOOGLE_API_BASE_URL: z.string().url().default('https://www.googleapis.com'),
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
+  GITHUB_OAUTH_BASE_URL: z.string().url().default('https://github.com'),
+  GITHUB_API_BASE_URL: z.string().url().default('https://api.github.com'),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_FOLDER: z.string().default('gamelog'),
+  UPLOAD_DIR: z.string().default('.local/uploads'),
+  RELEASE_ALERT_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  WORKER_ENABLED: z.enum(['true', 'false']).default('false'),
 });
 
 export const config = environment.parse(process.env);

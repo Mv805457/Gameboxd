@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import { Prisma, type PrismaClient } from '@prisma/client';
+import multer from 'multer';
 import { z } from 'zod';
 import { AppError } from '../errors';
 import { optionalAuth, requireAuth } from '../security';
 import { realtimeEvents } from '../realtime/events';
+import { createNotification } from '../notifications/create';
+import { createUploadStorage, type UploadStorage } from '../storage';
 
 const userCard = {
   id: true,
@@ -14,8 +17,19 @@ const userCard = {
 } as const;
 const idParam = z.string().min(1).max(100);
 
-export function userRoutes(db: PrismaClient) {
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype))
+      callback(new AppError(400, 'INVALID_IMAGE', 'Upload a JPEG, PNG, WebP or GIF image.'));
+    else callback(null, true);
+  },
+});
+
+export function userRoutes(db: PrismaClient, options: { storage?: UploadStorage } = {}) {
   const router = Router();
+  const storage = options.storage ?? createUploadStorage();
   router.get('/', optionalAuth(db), async (req, res) => {
     const { search } = z.object({ search: z.string().trim().min(2).max(30) }).parse(req.query);
     const viewer = req.auth?.userId;
@@ -44,21 +58,91 @@ export function userRoutes(db: PrismaClient) {
         displayName: z.string().trim().max(60).nullable().optional(),
         bio: z.string().trim().max(500).nullable().optional(),
         isPrivate: z.boolean().optional(),
+        favoriteGenres: z
+          .array(
+            z
+              .string()
+              .trim()
+              .regex(/^[a-z0-9-]{1,40}$/),
+          )
+          .max(10)
+          .optional(),
+        favoritePlatforms: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
       })
       .refine((value) => Object.keys(value).length > 0, 'Provide at least one change.')
       .parse(req.body);
     const user = await db.user.update({
       where: { id: req.auth!.userId },
       data: input,
-      select: { ...userCard, bio: true },
+      select: {
+        ...userCard,
+        bio: true,
+        bannerUrl: true,
+        favoriteGenres: true,
+        favoritePlatforms: true,
+      },
     });
     res.json({ data: user });
+  });
+
+  for (const field of ['avatar', 'banner'] as const) {
+    router.post(`/me/${field}`, requireAuth(db), upload.single('image'), async (req, res) => {
+      if (!req.file) throw new AppError(400, 'IMAGE_REQUIRED', 'Choose an image to upload.');
+      const result = await storage.store({
+        buffer: req.file.buffer,
+        mimetype: req.file.mimetype,
+        folder: field === 'avatar' ? 'avatars' : 'banners',
+      });
+      const user = await db.user.update({
+        where: { id: req.auth!.userId },
+        data: field === 'avatar' ? { avatarUrl: result.url } : { bannerUrl: result.url },
+        select: {
+          ...userCard,
+          bio: true,
+          bannerUrl: true,
+          favoriteGenres: true,
+          favoritePlatforms: true,
+        },
+      });
+      res.json({ data: { user, url: result.url, provider: result.provider } });
+    });
+  }
+
+  router.put('/:id/mute', requireAuth(db), async (req, res) => {
+    const mutedId = idParam.parse(req.params.id);
+    const muterId = req.auth!.userId;
+    if (muterId === mutedId) throw new AppError(400, 'INVALID_MUTE', 'You cannot mute yourself.');
+    const target = await db.user.findFirst({
+      where: { id: mutedId, suspendedAt: null },
+      select: { id: true },
+    });
+    if (!target) throw new AppError(404, 'NOT_FOUND', 'User not found.');
+    await db.mute.upsert({
+      where: { muterId_mutedId: { muterId, mutedId } },
+      create: { muterId, mutedId },
+      update: {},
+    });
+    res.status(204).end();
+  });
+  router.delete('/:id/mute', requireAuth(db), async (req, res) => {
+    await db.mute.deleteMany({
+      where: { muterId: req.auth!.userId, mutedId: idParam.parse(req.params.id) },
+    });
+    res.status(204).end();
   });
   router.get('/:username', optionalAuth(db), async (req, res) => {
     const username = z.string().min(3).max(30).parse(req.params.username).toLowerCase();
     const target = await db.user.findUnique({
       where: { username },
-      select: { ...userCard, bio: true, createdAt: true, suspendedAt: true },
+      select: {
+        ...userCard,
+        bannerUrl: true,
+        favoriteGenres: true,
+        favoritePlatforms: true,
+        bio: true,
+        createdAt: true,
+        suspendedAt: true,
+      },
     });
     if (!target || target.suspendedAt) throw new AppError(404, 'NOT_FOUND', 'User not found.');
     const viewer = req.auth?.userId;
@@ -87,9 +171,19 @@ export function userRoutes(db: PrismaClient) {
       username: target.username,
       displayName: target.displayName,
       avatarUrl: target.avatarUrl,
+      bannerUrl: target.bannerUrl,
+      favoriteGenres: target.favoriteGenres,
+      favoritePlatforms: target.favoritePlatforms,
       isPrivate: target.isPrivate,
       canView,
       followStatus: follow?.status ?? null,
+      isMuted: Boolean(
+        viewer &&
+        (await db.mute.findUnique({
+          where: { muterId_mutedId: { muterId: viewer, mutedId: target.id } },
+          select: { mutedId: true },
+        })),
+      ),
     };
     if (!canView) {
       res.json({ data: base });
@@ -250,17 +344,17 @@ export function userRoutes(db: PrismaClient) {
         const follow = await tx.follow.findUniqueOrThrow({
           where: { followerId_followedId: { followerId: actorId, followedId: targetId } },
         });
-        if (inserted.count)
-          await tx.notification.create({
-            data: {
-              userId: targetId,
-              actorId,
-              kind: follow.status === 'PENDING' ? 'FOLLOW_REQUEST' : 'FOLLOW',
-              data: {},
-              dedupeKey: `follow:${actorId}:${targetId}:${follow.createdAt.toISOString()}`,
-            },
-          });
-        return { follow, inserted: inserted.count > 0 };
+        const notified =
+          inserted.count > 0
+            ? await createNotification(tx, {
+                userId: targetId,
+                actorId,
+                kind: follow.status === 'PENDING' ? 'FOLLOW_REQUEST' : 'FOLLOW',
+                data: {},
+                dedupeKey: `follow:${actorId}:${targetId}:${follow.createdAt.toISOString()}`,
+              })
+            : false;
+        return { follow, inserted: notified };
       },
       { isolationLevel: 'Serializable' },
     );
@@ -333,6 +427,17 @@ export function socialRoutes(db: PrismaClient) {
       data: blocks.map((block) => ({ user: block.blocked, createdAt: block.createdAt })),
     });
   });
+  router.get('/mutes', async (req, res) => {
+    const mutes = await db.mute.findMany({
+      where: { muterId: req.auth!.userId },
+      include: { muted: { select: userCard } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    res.json({
+      data: mutes.map((mute) => ({ user: mute.muted, createdAt: mute.createdAt })),
+    });
+  });
   router.post('/requests/:id/accept', async (req, res) => {
     const actorId = req.auth!.userId;
     const followerId = idParam.parse(req.params.id);
@@ -349,22 +454,13 @@ export function socialRoutes(db: PrismaClient) {
         });
         if (!updated.count)
           throw new AppError(409, 'CONCURRENT_UPDATE', 'The request changed. Please refresh.');
-        return (
-          (
-            await tx.notification.createMany({
-              data: [
-                {
-                  userId: followerId,
-                  actorId,
-                  kind: 'FOLLOW_ACCEPTED',
-                  data: {},
-                  dedupeKey: `follow-accepted:${followerId}:${actorId}:${follow.createdAt.toISOString()}`,
-                },
-              ],
-              skipDuplicates: true,
-            })
-          ).count > 0
-        );
+        return createNotification(tx, {
+          userId: followerId,
+          actorId,
+          kind: 'FOLLOW_ACCEPTED',
+          data: {},
+          dedupeKey: `follow-accepted:${followerId}:${actorId}:${follow.createdAt.toISOString()}`,
+        });
       },
       { isolationLevel: 'Serializable' },
     );

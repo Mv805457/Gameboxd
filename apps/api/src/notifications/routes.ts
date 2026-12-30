@@ -91,5 +91,76 @@ export function notificationRoutes(db: PrismaClient) {
     if (!updated.count) throw new AppError(404, 'NOT_FOUND', 'Notification not found.');
     res.status(204).end();
   });
+  router.get('/preferences', async (req, res) => {
+    const user = await db.user.findUniqueOrThrow({
+      where: { id: req.auth!.userId },
+      select: {
+        notifyFollow: true,
+        notifyFollowRequest: true,
+        notifyReviewLike: true,
+        notifyComment: true,
+        notifyReply: true,
+        notifyMention: true,
+        notifyReleaseAlert: true,
+      },
+    });
+    res.json({
+      data: {
+        follow: user.notifyFollow,
+        followRequest: user.notifyFollowRequest,
+        reviewLike: user.notifyReviewLike,
+        comment: user.notifyComment,
+        reply: user.notifyReply,
+        mention: user.notifyMention,
+        releaseAlert: user.notifyReleaseAlert,
+      },
+    });
+  });
+  router.patch('/preferences', async (req, res) => {
+    const input = z
+      .object({
+        follow: z.boolean().optional(),
+        followRequest: z.boolean().optional(),
+        reviewLike: z.boolean().optional(),
+        comment: z.boolean().optional(),
+        reply: z.boolean().optional(),
+        mention: z.boolean().optional(),
+        releaseAlert: z.boolean().optional(),
+      })
+      .refine((value) => Object.keys(value).length > 0, 'Provide at least one preference.')
+      .parse(req.body);
+    const user = await db.user.update({
+      where: { id: req.auth!.userId },
+      data: {
+        ...(input.follow !== undefined ? { notifyFollow: input.follow } : {}),
+        ...(input.followRequest !== undefined ? { notifyFollowRequest: input.followRequest } : {}),
+        ...(input.reviewLike !== undefined ? { notifyReviewLike: input.reviewLike } : {}),
+        ...(input.comment !== undefined ? { notifyComment: input.comment } : {}),
+        ...(input.reply !== undefined ? { notifyReply: input.reply } : {}),
+        ...(input.mention !== undefined ? { notifyMention: input.mention } : {}),
+        ...(input.releaseAlert !== undefined ? { notifyReleaseAlert: input.releaseAlert } : {}),
+      },
+      select: {
+        notifyFollow: true,
+        notifyFollowRequest: true,
+        notifyReviewLike: true,
+        notifyComment: true,
+        notifyReply: true,
+        notifyMention: true,
+        notifyReleaseAlert: true,
+      },
+    });
+    res.json({
+      data: {
+        follow: user.notifyFollow,
+        followRequest: user.notifyFollowRequest,
+        reviewLike: user.notifyReviewLike,
+        comment: user.notifyComment,
+        reply: user.notifyReply,
+        mention: user.notifyMention,
+        releaseAlert: user.notifyReleaseAlert,
+      },
+    });
+  });
   return router;
 }

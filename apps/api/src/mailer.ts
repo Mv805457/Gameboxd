@@ -4,6 +4,7 @@ import { config } from './config';
 export interface Mailer {
   sendVerification(email: string, token: string): Promise<void>;
   sendPasswordReset(email: string, token: string): Promise<void>;
+  sendEmail?(email: string, subject: string, text: string): Promise<void>;
 }
 
 export function createMailer(): Mailer {
@@ -31,5 +32,8 @@ export function createMailer(): Mailer {
       send(email, 'Verify your GameLog email', '/verify-email', token),
     sendPasswordReset: (email, token) =>
       send(email, 'Reset your GameLog password', '/reset-password', token),
+    sendEmail: async (email, subject, text) => {
+      await transport.sendMail({ from: config.MAIL_FROM, to: email, subject, text });
+    },
   };
 }

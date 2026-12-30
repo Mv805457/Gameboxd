@@ -46,6 +46,21 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
     });
     return;
   }
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    error.name === 'MulterError'
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'UPLOAD_ERROR',
+        message: 'The image could not be uploaded. Use one image up to 5 MB.',
+        requestId: req.id,
+      },
+    });
+    return;
+  }
   if (error instanceof SyntaxError && 'body' in error) {
     res.status(400).json({
       error: {

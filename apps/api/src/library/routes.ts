@@ -33,6 +33,7 @@ const sessionSchema = z.object({
   notes: z.string().max(5000).optional(),
   platform: z.string().max(100).optional(),
   progress: z.number().int().min(0).max(100).optional(),
+  milestone: z.string().trim().min(1).max(200).optional(),
 });
 
 export function libraryRoutes(db: PrismaClient, provider: GameProvider) {
@@ -158,7 +159,7 @@ export function libraryRoutes(db: PrismaClient, provider: GameProvider) {
     const entry = await db.$transaction(async (tx) => {
       const previous = await tx.libraryEntry.findFirst({
         where: { id: req.params.id, userId: req.auth!.userId, version },
-        select: { status: true, favorite: true },
+        select: { status: true, favorite: true, ratingHalf: true, visibility: true },
       });
       if (!previous)
         throw new AppError(
@@ -204,6 +205,20 @@ export function libraryRoutes(db: PrismaClient, provider: GameProvider) {
             data: {},
           },
         });
+      if (
+        data.ratingHalf !== undefined &&
+        data.ratingHalf !== null &&
+        data.ratingHalf !== previous.ratingHalf
+      )
+        await tx.activityEvent.create({
+          data: {
+            userId: req.auth!.userId,
+            entryId: updated.id,
+            kind: 'RATING_SUBMITTED',
+            visibility: updated.visibility,
+            data: { ratingHalf: data.ratingHalf },
+          },
+        });
       return updated;
     });
     res.json({ data: entry });
@@ -233,11 +248,28 @@ export function libraryRoutes(db: PrismaClient, provider: GameProvider) {
     const input = sessionSchema.parse(req.body);
     const entry = await db.libraryEntry.findFirst({
       where: { id: req.params.id, userId: req.auth!.userId },
-      select: { id: true },
+      select: { id: true, visibility: true },
     });
     if (!entry) throw new AppError(404, 'NOT_FOUND', 'Library entry not found.');
-    const session = await db.playSession.create({
-      data: { ...input, playedAt: new Date(input.playedAt), entryId: entry.id },
+    const session = await db.$transaction(async (tx) => {
+      const created = await tx.playSession.create({
+        data: { ...input, playedAt: new Date(input.playedAt), entryId: entry.id },
+      });
+      if (input.milestone || input.progress === 100)
+        await tx.activityEvent.create({
+          data: {
+            userId: req.auth!.userId,
+            entryId: entry.id,
+            kind: 'GAMEPLAY_MILESTONE',
+            visibility: entry.visibility,
+            data: {
+              sessionId: created.id,
+              milestone: input.milestone ?? null,
+              progress: input.progress ?? null,
+            },
+          },
+        });
+      return created;
     });
     res.status(201).json({ data: session });
   });

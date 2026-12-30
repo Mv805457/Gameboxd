@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -7,6 +8,7 @@ import rateLimit from 'express-rate-limit';
 import pinoHttp from 'pino-http';
 import type { PrismaClient } from '@prisma/client';
 import { authRoutes } from './auth/routes';
+import type { OAuthClient } from './auth/oauth';
 import { config } from './config';
 import { AppError, errorHandler } from './errors';
 import type { Mailer } from './mailer';
@@ -25,7 +27,15 @@ import { recommendationRoutes } from './recommendations/routes';
 import { feedRoutes } from './social/feed';
 import { moderationRoutes, reportRoutes } from './moderation/routes';
 import { collectionRoutes, userCollectionRoutes } from './collections/routes';
+import { searchRoutes } from './search/routes';
+import { journalRoutes } from './journal/routes';
 import type { CacheStore } from './cache';
+import type { UploadStorage } from './storage';
+
+export type AppOptions = {
+  oauth?: OAuthClient;
+  storage?: UploadStorage;
+};
 
 export function createApp(
   db: PrismaClient,
@@ -34,6 +44,7 @@ export function createApp(
     ? createFixtureProvider()
     : createRawgProvider(),
   cache?: CacheStore,
+  options: AppOptions = {},
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -92,8 +103,22 @@ export function createApp(
       throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.');
     }
     const redis = cache ? await cache.ping() : 'disabled';
-    res.json({ data: { status: 'ready', database: 'connected', redis } });
+    let worker = 'disabled';
+    if (cache) {
+      const beat = await cache.get<{ at: number }>('gamelog:worker:heartbeat');
+      worker = beat && Date.now() - beat.at < 60_000 ? 'connected' : 'unavailable';
+    }
+    res.json({ data: { status: 'ready', database: 'connected', redis, worker } });
   });
+  app.use(
+    '/api/v1/uploads',
+    express.static(resolve(config.UPLOAD_DIR), {
+      dotfiles: 'deny',
+      index: false,
+      fallthrough: true,
+      maxAge: '7d',
+    }),
+  );
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: config.NODE_ENV === 'test' ? 10_000 : 600,
@@ -115,14 +140,16 @@ export function createApp(
       standardHeaders: 'draft-7',
       legacyHeaders: false,
     }),
-    authRoutes(db, mailer),
+    authRoutes(db, mailer, { oauth: options.oauth }),
   );
   app.use('/api/v1/games', gameRoutes(provider, cache));
+  app.use('/api/v1/search', searchRoutes(db));
+  app.use('/api/v1/journal', journalRoutes(db));
   app.use('/api/v1/library', libraryRoutes(db, provider));
   app.use('/api/v1/analytics', analyticsRoutes(db));
   app.use('/api/v1/reviews', reviewRoutes(db, provider));
   app.use('/api/v1/comments', commentRoutes(db));
-  app.use('/api/v1/users', userRoutes(db));
+  app.use('/api/v1/users', userRoutes(db, { storage: options.storage }));
   app.use('/api/v1/users', userCollectionRoutes(db));
   app.use('/api/v1/collections', collectionRoutes(db, provider));
   app.use('/api/v1/social', socialRoutes(db));
@@ -137,6 +164,13 @@ export function createApp(
       db.review.count(),
     ]);
     res.json({ data: { users, games, reviews } });
+  });
+  app.get('/api/v1/admin/jobs', requireAuth(db), requireRole('ADMIN'), async (_req, res) => {
+    const runs = await db.jobRun.findMany({
+      orderBy: { startedAt: 'desc' },
+      take: 50,
+    });
+    res.json({ data: runs });
   });
   app.use('/api/v1/admin', moderationRoutes(db));
   app.use((_req, _res, next) =>

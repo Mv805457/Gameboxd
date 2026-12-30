@@ -7,6 +7,7 @@ import { optionalAuth, requireAuth } from '../security';
 import { AppError } from '../errors';
 import { visibleUser } from '../privacy';
 import { realtimeEvents } from '../realtime/events';
+import { createNotification } from '../notifications/create';
 
 const reviewInput = z.object({
   externalId: z.number().int().positive(),
@@ -149,18 +150,19 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
         ],
         skipDuplicates: true,
       });
-      const mentioned = await mentionRecipients(tx, body, req.auth!.userId);
-      if (mentioned.length) {
-        await tx.notification.createMany({
-          data: mentioned.map((userId) => ({
+      const candidates = await mentionRecipients(tx, body, req.auth!.userId);
+      const mentioned: string[] = [];
+      for (const userId of candidates) {
+        if (
+          await createNotification(tx, {
             userId,
             actorId: req.auth!.userId,
             kind: 'MENTION',
             data: { reviewId: saved.id },
             dedupeKey: `mention:review:${saved.id}:${userId}`,
-          })),
-          skipDuplicates: true,
-        });
+          })
+        )
+          mentioned.push(userId);
       }
       return { saved, mentioned };
     });
@@ -189,22 +191,13 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
         skipDuplicates: true,
       });
       if (created.count && review.userId !== req.auth!.userId)
-        return (
-          (
-            await tx.notification.createMany({
-              data: [
-                {
-                  userId: review.userId,
-                  actorId: req.auth!.userId,
-                  kind: 'REVIEW_LIKE',
-                  data: { reviewId: review.id },
-                  dedupeKey: `review-like:${review.id}:${req.auth!.userId}`,
-                },
-              ],
-              skipDuplicates: true,
-            })
-          ).count > 0
-        );
+        return createNotification(tx, {
+          userId: review.userId,
+          actorId: req.auth!.userId,
+          kind: 'REVIEW_LIKE',
+          data: { reviewId: review.id },
+          dedupeKey: `review-like:${review.id}:${req.auth!.userId}`,
+        });
       return false;
     });
     if (notify) realtimeEvents.emit('notification', review.userId);
@@ -256,32 +249,33 @@ export function reviewRoutes(db: PrismaClient, provider: GameProvider) {
         include: { user: { select: { id: true, username: true, displayName: true } } },
       });
       const recipient = parent?.userId ?? review.userId;
-      if (recipient !== req.auth!.userId)
-        await tx.notification.create({
-          data: {
-            userId: recipient,
-            actorId: req.auth!.userId,
-            kind: parent ? 'REPLY' : 'COMMENT',
-            data: { reviewId: id, commentId: created.id },
-            dedupeKey: `comment:${created.id}:${recipient}`,
-          },
-        });
-      const mentioned = (await mentionRecipients(tx, input.body, req.auth!.userId)).filter(
+      const notified =
+        recipient !== req.auth!.userId
+          ? await createNotification(tx, {
+              userId: recipient,
+              actorId: req.auth!.userId,
+              kind: parent ? 'REPLY' : 'COMMENT',
+              data: { reviewId: id, commentId: created.id },
+              dedupeKey: `comment:${created.id}:${recipient}`,
+            })
+          : false;
+      const candidates = (await mentionRecipients(tx, input.body, req.auth!.userId)).filter(
         (userId) => userId !== recipient,
       );
-      if (mentioned.length) {
-        await tx.notification.createMany({
-          data: mentioned.map((userId) => ({
+      const mentioned: string[] = [];
+      for (const userId of candidates) {
+        if (
+          await createNotification(tx, {
             userId,
             actorId: req.auth!.userId,
             kind: 'MENTION',
             data: { reviewId: id, commentId: created.id },
             dedupeKey: `mention:comment:${created.id}:${userId}`,
-          })),
-          skipDuplicates: true,
-        });
+          })
+        )
+          mentioned.push(userId);
       }
-      return { comment: created, recipient, notified: recipient !== req.auth!.userId, mentioned };
+      return { comment: created, recipient, notified, mentioned };
     });
     if (result.notified) realtimeEvents.emit('notification', result.recipient);
     for (const userId of result.mentioned) realtimeEvents.emit('notification', userId);
