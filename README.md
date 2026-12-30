@@ -5,17 +5,17 @@ GameLog is an in-progress social gaming journal. Its working vertical slice lets
 ## Current capabilities
 
 - Email/password registration, verification, resend, login, password reset, change password, active session listing/revocation, account deletion, rotating refresh sessions with replay detection, logout, and logout-all.
-- Server-side RAWG discovery and game details with timeout, retry, in-flight deduplication, optional Redis cache-aside caching, and search/category state in the URL. A RAWG API key is required for live catalogue data.
-- Personal library with 7 statuses, optimistic concurrency (`version`), paginated search, play session logging/editing/deletion, and totals derived directly from session rows.
+- Server-side RAWG discovery and game details with timeout, retry, in-flight deduplication, optional Redis cache-aside caching, background artwork, tags, screenshots, store links, similar-games suggestions, and search/category state in the URL. A RAWG API key is required for live catalogue data.
+- Personal library with 7 statuses, optimistic concurrency (`version`), search, sorting, bulk status updates, editable details (platform, notes, start/completed dates, replay count), play session logging/editing/deletion, and totals derived directly from session rows.
 - Custom collections (`PRIVATE`, `FOLLOWERS`, `PUBLIC`) with shareable URLs, add/remove games from game detail pages, and visibility/block enforcement.
-- Reviews in half-star steps with sorting (`recent`, `liked`, `highest`, `lowest`), spoiler reveal, idempotent helpful votes, comments, and replies.
+- Reviews in half-star steps with sorting (`recent`, `liked`, `highest`, `lowest`), filters (minimum rating, spoiler mode, friends-only), spoiler reveal, idempotent helpful votes, comments, replies, and `@mention` notifications.
 - Profile privacy, user search, follow requests, mutual follow indicator, followers/following endpoints, blocking, cursor-paginated activity feed, and a persistent notification inbox with authenticated Socket.IO hints.
 - Content-based recommendation engine (genre cosine similarity + diversity penalty + evidence-backed explanations) and a clearly labeled synthetic evaluation script.
-- Timezone-aware analytics dashboard (summary stats, Recharts monthly hours, daily activity heatmap, rating distribution) plus JSON and formula-safe CSV exports.
+- Timezone-aware analytics dashboard (summary stats, backlog/dropped counts, favorite genres, most-played platforms and games, review activity, Recharts monthly hours, daily activity heatmap, rating distribution) plus JSON and formula-safe CSV exports.
 - Protected moderation & admin console (`/admin`) for reports queue, user suspension/restoration, content removal, overview counts, and immutable audit logs.
-- PostgreSQL constraints and migrations (20 models, 4 migrations), idempotent cleanup job (`jobs:cleanup`), local Mailpit, Docker images, OpenAPI 3.0.3 spec, and Swagger UI.
+- PostgreSQL constraints and migrations (20 models, 4 migrations), idempotent cleanup job (`jobs:cleanup`), seed script (`db:seed`), local Mailpit, Docker images, OpenAPI 3.0.3 spec, and Swagger UI.
 
-Remaining gaps include OAuth (Google/GitHub), avatar/banner uploads, multi-instance Socket.IO Redis adapter, cross-tab refresh coordination (Web Locks), full discovery filter UI, recommendation signal expansion/real-user evaluation, distributed rate limiting, k6 load benchmarks, verified remote CI, and public deployment. See `TASKS.md` and `PROJECT_STATE.md` for honest status. No live demo or real-user metrics are claimed.
+Remaining gaps include OAuth (Google/GitHub), avatar/banner uploads, notification preferences/release alerts, mute users, favorite genres/platforms on profiles, calendar/journal view, multi-instance Socket.IO Redis adapter, cross-tab refresh coordination (Web Locks), full discovery filter UI, recommendation signal expansion/real-user evaluation, distributed rate limiting, k6 load benchmarks, verified remote CI, and public deployment. See `TASKS.md` and `PROJECT_STATE.md` for honest status. No live demo or real-user metrics are claimed.
 
 ## Run locally with Docker
 
@@ -57,7 +57,7 @@ Integration and browser tests require a **separate local database** whose name e
 
 ## Architecture and learning
 
-The React/TypeScript client calls an Express/TypeScript API under `/api/v1`. PostgreSQL is authoritative; the web client keeps access tokens in memory and the API stores digests of rotating refresh tokens. The local Redis service is provisioned for future work but is not currently used by the application. `ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/AUTHENTICATION.md`, and `GAMELOG_MASTER_GUIDE.md` explain the implemented design and its limitations.
+The React/TypeScript client calls an Express/TypeScript API under `/api/v1`. PostgreSQL is authoritative; the web client keeps access tokens in memory and the API stores digests of rotating refresh tokens. Redis is an optional cache-aside cache for external RAWG catalogue calls (including similar games); the API falls back gracefully when Redis is unavailable. `ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/AUTHENTICATION.md`, and `GAMELOG_MASTER_GUIDE.md` explain the implemented design and its limitations.
 
 ## Safety and status
 

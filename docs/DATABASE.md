@@ -23,11 +23,11 @@ erDiagram
 
 ## Integrity and normalization
 
-Each library entry has a unique `(userId, gameId)` pair, each review a unique `(userId, gameId)` pair, and a helpful vote uses `(userId, reviewId)` as its primary key. Those constraints remain effective when requests arrive concurrently. Foreign keys prevent dangling references. User-owned records cascade on account deletion at the database level, although an account deletion endpoint is not yet implemented. Games referenced by entries or reviews are restricted from deletion.
+Each library entry has a unique `(userId, gameId)` pair, each review a unique `(userId, gameId)` pair, and a helpful vote uses `(userId, reviewId)` as its primary key. Those constraints remain effective when requests arrive concurrently. Foreign keys prevent dangling references. User-owned records cascade on account deletion (implemented at `DELETE /api/v1/auth/me` with password confirmation). Games referenced by entries or reviews are restricted from deletion.
 
 `GameGenre`, `Follow`, `Block`, `ReviewLike` and `CollectionGame` are join tables. They model many-to-many relationships without storing lists of IDs in one field. The schema uses atomic scalar columns (first normal form), keys join rows by their full composite key (second normal form), and separates genres and games so a genre name is not repeated for each game (third normal form). The current schema is not a complete final data dictionary: platforms, developers and publishers are not yet normalized into database tables.
 
-Playtime is **not** stored as a mutable total. The API sums `PlaySession.durationMin` for an entry or user. Editing or deleting a session therefore changes the next aggregate without requiring a second counter update. Database check constraints reject non-positive durations, ratings outside 1–10 half-star units, invalid progress, negative replay counts and self-follows/blocks.
+Playtime is **not** stored as a mutable total. The API sums `PlaySession.durationMin` for an entry or user. Editing or deleting a session therefore changes the next aggregate without requiring a second counter update. Range and business validations (positive durations, 1–10 half-star ratings, 0–100 progress, non-negative replay counts, no self-follow/block) are enforced by Zod input schemas in the API; PostgreSQL enforces primary keys, unique composite keys, foreign keys and enum valid values. There are no `CHECK` constraints in the migrations, so direct SQL writes bypass the range rules.
 
 ## Transactions and concurrency
 
@@ -37,4 +37,4 @@ ACID means a transaction is atomic, preserves declared consistency rules, isolat
 
 ## Known limits
 
-Session-history and social-list responses currently cap results at 100. There is no query-plan benchmark, complete seed script, production pooling configuration, backup automation or tested restore procedure yet. Redis is not a source of truth.
+Session-history and social-list responses currently cap results at 100. There is no query-plan benchmark, production pooling configuration, backup automation or tested restore procedure yet. An idempotent seed script (`pnpm db:seed`) inserts two genres, three demo games and, only when `SEED_DEMO_PASSWORD` is set, a demo user. Redis is not a source of truth.

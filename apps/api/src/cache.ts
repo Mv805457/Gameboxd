@@ -18,7 +18,10 @@ export interface CacheStore {
  * Query objects are canonicalized by sorted key order so logically identical
  * requests always map to the same cache slot.
  */
-export function buildCacheKey(namespace: string, parts: Record<string, string | number | boolean | undefined>): string {
+export function buildCacheKey(
+  namespace: string,
+  parts: Record<string, string | number | boolean | undefined>,
+): string {
   const sorted = Object.keys(parts)
     .sort()
     .filter((key) => parts[key] !== undefined)
@@ -53,7 +56,10 @@ export function createCache(redisUrl?: string): CacheStore {
       const now = Date.now();
       if (now - lastErrorLog > 30_000) {
         lastErrorLog = now;
-        logger.warn({ err: err.message }, 'Redis unavailable; degrading gracefully to uncached reads');
+        logger.warn(
+          { err: err.message },
+          'Redis unavailable; degrading gracefully to uncached reads',
+        );
       }
     });
     client.connect().catch(() => {

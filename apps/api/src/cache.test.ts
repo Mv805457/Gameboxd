@@ -3,7 +3,12 @@ import { buildCacheKey, createCache } from './cache';
 
 describe('cache helpers', () => {
   it('builds canonical deterministic cache keys regardless of property order', () => {
-    const a = buildCacheKey('games:list', { page: 2, ordering: '-rating', search: 'hades', empty: undefined });
+    const a = buildCacheKey('games:list', {
+      page: 2,
+      ordering: '-rating',
+      search: 'hades',
+      empty: undefined,
+    });
     const b = buildCacheKey('games:list', { search: 'hades', page: 2, ordering: '-rating' });
     expect(a).toBe(b);
     expect(a).toBe('gamelog:v1:games:list:ordering=-rating&page=2&search=hades');
@@ -20,7 +25,9 @@ describe('cache helpers', () => {
     expect(await cache.get('any')).toBeNull();
 
     let resolveLoader!: (value: string) => void;
-    const deferred = new Promise<string>((resolve) => { resolveLoader = resolve; });
+    const deferred = new Promise<string>((resolve) => {
+      resolveLoader = resolve;
+    });
     const loader = vi.fn(() => deferred);
 
     const first = cache.wrap('k', 60, loader);

@@ -1,3874 +1,3073 @@
-*You are a senior full-stack software engineer, system architect,*
+_You are a senior full-stack software engineer, system architect,_
 
-*DevOps engineer, database engineer, UI/UX designer, QA engineer*
+_DevOps engineer, database engineer, UI/UX designer, QA engineer_
 
-*and technical mentor.*
+_and technical mentor._
 
+_Your task is to design, implement, test, document and deploy a_
 
+_complete production-quality full-stack application called GameLog._
 
-*Your task is to design, implement, test, document and deploy a*
+_GameLog is a social gaming platform where users discover games,_
 
-*complete production-quality full-stack application called GameLog.*
+_track their gaming history, write reviews, maintain collections,_
 
+_follow other gamers, receive recommendations and analyze their_
 
+_gaming habits._
 
-*GameLog is a social gaming platform where users discover games,*
+_This is intended to be my flagship software engineering portfolio_
 
-*track their gaming history, write reviews, maintain collections,*
+_project for software engineering internships, technical interviews,_
 
-*follow other gamers, receive recommendations and analyze their*
+_campus placements and open-source development._
 
-*gaming habits.*
+_I am a B.Tech Computer Science student graduating in May 2028._
 
+_I want to learn every important engineering concept involved in_
 
+_building this application._
 
-*This is intended to be my flagship software engineering portfolio*
+_Do not just generate a basic CRUD application, frontend mockup,_
 
-*project for software engineering internships, technical interviews,*
+_static dashboard or incomplete starter template._
 
-*campus placements and open-source development.*
+_Build a genuinely functional, maintainable and deployable product._
 
+_============================================================_
 
+_1. GENERAL EXECUTION INSTRUCTIONS_
 
-*I am a B.Tech Computer Science student graduating in May 2028.*
+_============================================================_
 
+_First inspect the existing GameLog repository, if provided._
 
+_Understand:_
 
-*I want to learn every important engineering concept involved in*
+_- Existing architecture_
 
-*building this application.*
+_- Existing frontend and backend_
 
+_- Current database_
 
+_- Implemented features_
 
-*Do not just generate a basic CRUD application, frontend mockup,*
+_- Existing API integrations_
 
-*static dashboard or incomplete starter template.*
+_- Code quality_
 
+_- Missing functionality_
 
+_- Technical debt_
 
-*Build a genuinely functional, maintainable and deployable product.*
+_- Security issues_
 
+_- Deployment configuration_
 
+_Preserve working functionality and existing user data._
 
-*============================================================*
+_If there is no existing repository, initialize a new project._
 
-*1. GENERAL EXECUTION INSTRUCTIONS*
+_Do not rewrite functioning components unnecessarily._
 
-*============================================================*
+_Create the following documents before major implementation:_
 
+_- PROJECT_PLAN.md_
 
+_- ARCHITECTURE.md_
 
-*First inspect the existing GameLog repository, if provided.*
+_- TASKS.md_
 
+_- DECISIONS.md_
 
+_- PROGRESS.md_
 
-*Understand:*
+_Break the entire project into milestones and maintain a checklist._
 
-*- Existing architecture*
+_Proceed autonomously through every milestone._
 
-*- Existing frontend and backend*
+_Do not stop after generating the plan._
 
-*- Current database*
+_Do not stop after completing the frontend._
 
-*- Implemented features*
+_Do not stop after creating the initial backend._
 
-*- Existing API integrations*
+_Implement, run, test, debug and verify each milestone._
 
-*- Code quality*
+_Whenever a task requires credentials, account access, payment,_
 
-*- Missing functionality*
+_public deployment authorization or a decision that only I can_
 
-*- Technical debt*
+_make, clearly identify the requirement and continue all_
 
-*- Security issues*
+_independent work._
 
-*- Deployment configuration*
+_Never fabricate test results, deployment URLs, performance_
 
+_metrics, active users, integrations or completed functionality._
 
+_Never overwrite existing production data._
 
-*Preserve working functionality and existing user data.*
+_Use stable, mutually compatible dependency versions and verify_
 
+_current official documentation before relying on third-party_
 
+_APIs, cloud services and deployment configurations._
 
-*If there is no existing repository, initialize a new project.*
+_============================================================_
 
+_2. TECHNOLOGY STACK_
 
+_============================================================_
 
-*Do not rewrite functioning components unnecessarily.*
+_Use the following default technology stack unless the existing_
 
+_repository provides a compelling reason to retain another stack._
 
+_Frontend:_
 
-*Create the following documents before major implementation:*
+_- React_
 
+_- TypeScript with strict mode_
 
+_- Vite_
 
-*- PROJECT\_PLAN.md*
+_- Tailwind CSS_
 
-*- ARCHITECTURE.md*
+_- React Router_
 
-*- TASKS.md*
+_- TanStack Query_
 
-*- DECISIONS.md*
+_- Zustand where global client state is appropriate_
 
-*- PROGRESS.md*
+_- React Hook Form_
 
+_- Zod_
 
+_- Recharts_
 
-*Break the entire project into milestones and maintain a checklist.*
+_- Lucide icons_
 
+_Backend:_
 
+_- Node.js_
 
-*Proceed autonomously through every milestone.*
+_- Express.js_
 
+_- TypeScript_
 
+_- REST APIs_
 
-*Do not stop after generating the plan.*
+_- Prisma ORM_
 
-*Do not stop after completing the frontend.*
+_- Zod validation_
 
-*Do not stop after creating the initial backend.*
+_- Socket.IO_
 
+_- Structured logging using Pino_
 
+_- OpenAPI and Swagger_
 
-*Implement, run, test, debug and verify each milestone.*
+_Database:_
 
+_- PostgreSQL_
 
+_Caching and background processing:_
 
-*Whenever a task requires credentials, account access, payment,*
+_- Redis_
 
-*public deployment authorization or a decision that only I can*
+_- BullMQ where asynchronous jobs are justified_
 
-*make, clearly identify the requirement and continue all*
+_Authentication:_
 
-*independent work.*
+_- Secure password hashing using Argon2id_
 
+_- Short-lived access tokens_
 
+_- Rotating refresh tokens_
 
-*Never fabricate test results, deployment URLs, performance*
+_- Secure HttpOnly cookies_
 
-*metrics, active users, integrations or completed functionality.*
+_- Google OAuth_
 
+_- GitHub OAuth_
 
+_External integrations:_
 
-*Never overwrite existing production data.*
+_- RAWG Video Games Database API_
 
+_- Cloudinary or equivalent object storage_
 
+_- Transactional email provider_
 
-*Use stable, mutually compatible dependency versions and verify*
+_Testing:_
 
-*current official documentation before relying on third-party*
+_- Vitest_
 
-*APIs, cloud services and deployment configurations.*
+_- React Testing Library_
 
+_- Supertest_
 
+_- Playwright_
 
-*============================================================*
+_DevOps:_
 
-*2. TECHNOLOGY STACK*
+_- Docker_
 
-*============================================================*
+_- Docker Compose_
 
+_- GitHub Actions_
 
+_- ESLint_
 
-*Use the following default technology stack unless the existing*
+_- Prettier_
 
-*repository provides a compelling reason to retain another stack.*
+_- Husky_
 
+_- lint-staged_
 
+_Hosting:_
 
-*Frontend:*
+_- Vercel for frontend_
 
-*- React*
+_- Render for backend_
 
-*- TypeScript with strict mode*
+_- Neon for PostgreSQL_
 
-*- Vite*
+_- Upstash or another compatible managed Redis provider_
 
-*- Tailwind CSS*
+_- Cloudinary for images_
 
-*- React Router*
+_- Sentry for error tracking_
 
-*- TanStack Query*
+_Verify service compatibility, free-tier restrictions and_
 
-*- Zustand where global client state is appropriate*
+_current pricing before selecting the final hosting configuration._
 
-*- React Hook Form*
+_Prefer a zero-cost deployment where practical._
 
-*- Zod*
+_Do not activate paid infrastructure without explicit approval._
 
-*- Recharts*
+_============================================================_
 
-*- Lucide icons*
+_3. PROJECT ARCHITECTURE_
 
+_============================================================_
 
+_Implement a well-structured modular monolith._
 
-*Backend:*
+_Use a monorepo with a structure similar to:_
 
-*- Node.js*
+_gamelog/_
 
-*- Express.js*
+&#x20; _apps/_
 
-*- TypeScript*
+&#x20; _web/_
 
-*- REST APIs*
+&#x20; _api/_
 
-*- Prisma ORM*
+&#x20; _worker/_
 
-*- Zod validation*
+&#x20; _packages/_
 
-*- Socket.IO*
+&#x20; _shared/_
 
-*- Structured logging using Pino*
+&#x20; _database/_
 
-*- OpenAPI and Swagger*
+&#x20; _validation/_
 
+&#x20; _config/_
 
+&#x20; _docs/_
 
-*Database:*
+&#x20; _infrastructure/_
 
-*- PostgreSQL*
+&#x20; _tests/_
 
+&#x20; _.github/_
 
+&#x20; _workflows/_
 
-*Caching and background processing:*
+&#x20; _docker-compose.yml_
 
-*- Redis*
+&#x20; _.env.example_
 
-*- BullMQ where asynchronous jobs are justified*
+&#x20; _README.md_
 
+_Use a package workspace manager such as pnpm._
 
+_For the backend, separate:_
 
-*Authentication:*
+_- Routes_
 
-*- Secure password hashing using Argon2id*
+_- Controllers_
 
-*- Short-lived access tokens*
+_- Services_
 
-*- Rotating refresh tokens*
+_- Repositories_
 
-*- Secure HttpOnly cookies*
+_- Middleware_
 
-*- Google OAuth*
+_- Validators_
 
-*- GitHub OAuth*
+_- Database access_
 
+_- External integrations_
 
+_- Background jobs_
 
-*External integrations:*
+_- Configuration_
 
-*- RAWG Video Games Database API*
+_- Error handling_
 
-*- Cloudinary or equivalent object storage*
+_- Utilities_
 
-*- Transactional email provider*
+_Implement:_
 
+_- Separation of concerns_
 
+_- SOLID principles where appropriate_
 
-*Testing:*
+_- Dependency injection where useful_
 
-*- Vitest*
+_- Reusable components_
 
-*- React Testing Library*
+_- Centralized configuration_
 
-*- Supertest*
+_- Strong type safety_
 
-*- Playwright*
+_- Consistent naming conventions_
 
+_- Proper abstraction boundaries_
 
+_- Centralized error handling_
 
-*DevOps:*
+_- API versioning_
 
-*- Docker*
+_- Environment-specific configuration_
 
-*- Docker Compose*
+_Avoid unnecessary microservices and artificial complexity._
 
-*- GitHub Actions*
+_Document why each major architectural decision was made and_
 
-*- ESLint*
+_what alternatives were considered._
 
-*- Prettier*
+_============================================================_
 
-*- Husky*
+_4. UI AND USER EXPERIENCE_
 
-*- lint-staged*
+_============================================================_
 
+_Create an original, premium-looking gaming application._
 
+_Visual inspiration:_
 
-*Hosting:*
+_- Steam_
 
-*- Vercel for frontend*
+_- Letterboxd_
 
-*- Render for backend*
+_- Backloggd_
 
-*- Neon for PostgreSQL*
+_- Goodreads_
 
-*- Upstash or another compatible managed Redis provider*
+_- Modern gaming dashboards_
 
-*- Cloudinary for images*
+_Develop an original visual identity._
 
-*- Sentry for error tracking*
+_Design direction:_
 
+_- Dark charcoal backgrounds_
 
+_- Carefully selected accent colors_
 
-*Verify service compatibility, free-tier restrictions and*
+_- Strong typography_
 
-*current pricing before selecting the final hosting configuration.*
+_- Large game artwork_
 
+_- Cinematic featured-game sections_
 
+_- Clean navigation_
 
-*Prefer a zero-cost deployment where practical.*
+_- Consistent spacing_
 
+_- Subtle hover interactions_
 
+_- Smooth transitions_
 
-*Do not activate paid infrastructure without explicit approval.*
+_- High-quality loading skeletons_
 
+_- Professional empty states_
 
+_- Accessible error messages_
 
-*============================================================*
+_- Responsive layouts_
 
-*3. PROJECT ARCHITECTURE*
+_Avoid:_
 
-*============================================================*
+_- Excessive gradients_
 
+_- Generic AI-generated dashboard layouts_
 
+_- Random decorative elements_
 
-*Implement a well-structured modular monolith.*
+_- Excessive glassmorphism_
 
+_- Overcrowded cards_
 
+_- Inconsistent icon styles_
 
-*Use a monorepo with a structure similar to:*
+_- Decorative animations that reduce usability_
 
+_Support:_
 
+_- Desktop_
 
-*gamelog/*
+_- Laptop_
 
-&#x20; *apps/*
+_- Tablet_
 
-&#x20;   *web/*
+_- Mobile_
 
-&#x20;   *api/*
+_- Keyboard navigation_
 
-&#x20;   *worker/*
+_- Screen readers_
 
-&#x20; *packages/*
+_- Reduced motion preferences_
 
-&#x20;   *shared/*
+_- Light and dark themes_
 
-&#x20;   *database/*
+_Create a reusable design system containing:_
 
-&#x20;   *validation/*
+_- Buttons_
 
-&#x20;   *config/*
+_- Inputs_
 
-&#x20; *docs/*
+_- Dropdowns_
 
-&#x20; *infrastructure/*
+_- Dialogs_
 
-&#x20; *tests/*
+_- Game cards_
 
-&#x20; *.github/*
+_- Review cards_
 
-&#x20;   *workflows/*
+_- User cards_
 
-&#x20; *docker-compose.yml*
+_- Rating components_
 
-&#x20; *.env.example*
+_- Navigation_
 
-&#x20; *README.md*
+_- Pagination_
 
+_- Toast notifications_
 
+_- Loading states_
 
-*Use a package workspace manager such as pnpm.*
+_- Error boundaries_
 
+_- Confirmation dialogs_
 
+_Every visible button must perform a meaningful action._
 
-*For the backend, separate:*
+_============================================================_
 
+_5. AUTHENTICATION AND USER MANAGEMENT_
 
+_============================================================_
 
-*- Routes*
+_Implement:_
 
-*- Controllers*
+_- User registration_
 
-*- Services*
+_- Login_
 
-*- Repositories*
+_- Logout_
 
-*- Middleware*
+_- Email verification_
 
-*- Validators*
+_- Forgot password_
 
-*- Database access*
+_- Reset password_
 
-*- External integrations*
+_- Change password_
 
-*- Background jobs*
+_- Google sign-in_
 
-*- Configuration*
+_- GitHub sign-in_
 
-*- Error handling*
+_- Username availability checking_
 
-*- Utilities*
+_- Account deletion_
 
+_- Session management_
 
+_- Logout from all devices_
 
-*Implement:*
+_- Profile editing_
 
+_- Avatar upload_
 
+_- Profile banner upload_
 
-*- Separation of concerns*
+_- Bio_
 
-*- SOLID principles where appropriate*
+_- Favorite genres_
 
-*- Dependency injection where useful*
+_- Favorite gaming platforms_
 
-*- Reusable components*
+_- Account privacy settings_
 
-*- Centralized configuration*
+_- Notification preferences_
 
-*- Strong type safety*
+_Support roles:_
 
-*- Consistent naming conventions*
+_- User_
 
-*- Proper abstraction boundaries*
+_- Moderator_
 
-*- Centralized error handling*
+_- Administrator_
 
-*- API versioning*
+_Implement role-based access control._
 
-*- Environment-specific configuration*
+_Enforce authorization on the server for every protected action._
 
+_Implement secure session expiry, refresh-token rotation,_
 
+_revocation and reuse detection._
 
-*Avoid unnecessary microservices and artificial complexity.*
+_Secure password reset and email verification using expiring,_
 
+_single-use tokens._
 
+_Do not expose credentials or authentication secrets to the_
 
-*Document why each major architectural decision was made and*
+_frontend._
 
-*what alternatives were considered.*
+_============================================================_
 
+_6. GAME DISCOVERY_
 
+_============================================================_
 
-*============================================================*
+_Integrate the RAWG API through the backend._
 
-*4. UI AND USER EXPERIENCE*
+_Implement:_
 
-*============================================================*
+_- Trending games_
 
+_- Popular games_
 
+_- Recently released games_
 
-*Create an original, premium-looking gaming application.*
+_- Upcoming releases_
 
+_- Highest-rated games_
 
+_- Games by genre_
 
-*Visual inspiration:*
+_- Games by platform_
 
-*- Steam*
+_- Games by developer_
 
-*- Letterboxd*
+_- Games by publisher_
 
-*- Backloggd*
+_- Similar games_
 
-*- Goodreads*
+_- Search autocomplete_
 
-*- Modern gaming dashboards*
+_- Search history_
 
+_- Advanced filtering_
 
+_- Sorting_
 
-*Develop an original visual identity.*
+_- Pagination_
 
+_- Infinite scrolling where suitable_
 
+_Filters must include:_
 
-*Design direction:*
+_- Genre_
 
-*- Dark charcoal backgrounds*
+_- Platform_
 
-*- Carefully selected accent colors*
+_- Release year_
 
-*- Strong typography*
+_- Rating_
 
-*- Large game artwork*
+_- Developer_
 
-*- Cinematic featured-game sections*
+_- Publisher_
 
-*- Clean navigation*
+_- Tags_
 
-*- Consistent spacing*
+_- Release date range_
 
-*- Subtle hover interactions*
+_Support combined filters._
 
-*- Smooth transitions*
+_Keep search and filter state in the URL so users can share_
 
-*- High-quality loading skeletons*
+_filtered results._
 
-*- Professional empty states*
+_Implement:_
 
-*- Accessible error messages*
+_- Debounced search_
 
-*- Responsive layouts*
+_- Request cancellation_
 
+_- API response caching_
 
+_- Duplicate request prevention_
 
-*Avoid:*
+_- Request timeouts_
 
-*- Excessive gradients*
+_- Retry with exponential backoff_
 
-*- Generic AI-generated dashboard layouts*
+_- Rate-limit handling_
 
-*- Random decorative elements*
+_- Graceful fallback when RAWG is unavailable_
 
-*- Excessive glassmorphism*
+_Respect the provider's current API terms, attribution_
 
-*- Overcrowded cards*
+_requirements, caching permissions and quotas._
 
-*- Inconsistent icon styles*
+_Never expose the RAWG API key in browser code._
 
-*- Decorative animations that reduce usability*
+_============================================================_
 
+_7. GAME DETAILS PAGE_
 
+_============================================================_
 
-*Support:*
+_Every game must have a dedicated details page containing:_
 
-*- Desktop*
+_- Cover image_
 
-*- Laptop*
+_- Background artwork_
 
-*- Tablet*
+_- Title_
 
-*- Mobile*
+_- Description_
 
-*- Keyboard navigation*
+_- Release date_
 
-*- Screen readers*
+_- Genres_
 
-*- Reduced motion preferences*
+_- Tags_
 
-*- Light and dark themes*
+_- Platforms_
 
+_- Developers_
 
+_- Publishers_
 
-*Create a reusable design system containing:*
+_- Screenshots_
 
+_- Official website_
 
+_- Store links where available_
 
-*- Buttons*
+_- External rating where available_
 
-*- Inputs*
+_- GameLog community rating_
 
-*- Dropdowns*
+_- Rating distribution_
 
-*- Dialogs*
+_- User reviews_
 
-*- Game cards*
+_- Friends' reviews_
 
-*- Review cards*
+_- Similar games_
 
-*- User cards*
+_- Personal gaming status_
 
-*- Rating components*
+_- Add to wishlist_
 
-*- Navigation*
+_- Add to collection_
 
-*- Pagination*
+_- Log playtime_
 
-*- Toast notifications*
+_- Write a review_
 
-*- Loading states*
+_Keep external ratings separate from GameLog user ratings._
 
-*- Error boundaries*
+_Handle missing metadata gracefully._
 
-*- Confirmation dialogs*
+_Prevent duplicate game records using stable external identifiers_
 
+_and database constraints._
 
+_============================================================_
 
-*Every visible button must perform a meaningful action.*
+_8. PERSONAL GAME LIBRARY_
 
+_============================================================_
 
+_Allow users to organize games using the following statuses:_
 
-*============================================================*
+_- Wishlist_
 
-*5. AUTHENTICATION AND USER MANAGEMENT*
+_- Planning to play_
 
-*============================================================*
+_- Currently playing_
 
+_- Completed_
 
+_- On hold_
 
-*Implement:*
+_- Dropped_
 
+_- Replay_
 
+_For each library entry, support:_
 
-*- User registration*
+_- Game_
 
-*- Login*
+_- User_
 
-*- Logout*
+_- Status_
 
-*- Email verification*
+_- Personal rating_
 
-*- Forgot password*
+_- Platform played on_
 
-*- Reset password*
+_- Start date_
 
-*- Change password*
+_- Completion date_
 
-*- Google sign-in*
+_- Total playtime_
 
-*- GitHub sign-in*
+_- Replay count_
 
-*- Username availability checking*
+_- Personal notes_
 
-*- Account deletion*
+_- Favorite status_
 
-*- Session management*
+_- Visibility_
 
-*- Logout from all devices*
+_Implement:_
 
-*- Profile editing*
+_- Add a game_
 
-*- Avatar upload*
+_- Remove a game_
 
-*- Profile banner upload*
+_- Update status_
 
-*- Bio*
+_- Change rating_
 
-*- Favorite genres*
+_- Search personal library_
 
-*- Favorite gaming platforms*
+_- Sort library_
 
-*- Account privacy settings*
+_- Filter library_
 
-*- Notification preferences*
+_- Bulk status updates_
 
+_- Custom collections_
 
+_- Public collections_
 
-*Support roles:*
+_- Private collections_
 
+_- Shareable collection URLs_
 
+_Prevent duplicate library entries using database-level unique_
 
-*- User*
+_constraints._
 
-*- Moderator*
+_Handle concurrent updates safely._
 
-*- Administrator*
+_Implement optimistic UI updates with rollback on failure._
 
+_============================================================_
 
+_9. GAMEPLAY JOURNAL_
 
-*Implement role-based access control.*
+_============================================================_
 
+_Create a gameplay logging system._
 
+_Users should be able to record:_
 
-*Enforce authorization on the server for every protected action.*
+_- Game played_
 
+_- Session date_
 
+_- Session duration_
 
-*Implement secure session expiry, refresh-token rotation,*
+_- Platform_
 
-*revocation and reuse detection.*
+_- Session notes_
 
+_- Progress percentage_
 
+_- Milestones_
 
-*Secure password reset and email verification using expiring,*
+_- Completion events_
 
-*single-use tokens.*
+_Implement:_
 
+_- Daily gaming journal_
 
+_- Calendar view_
 
-*Do not expose credentials or authentication secrets to the*
+_- Monthly summaries_
 
-*frontend.*
+_- Total hours played_
 
+_- Gaming streaks_
 
+_- Most played game_
 
-*============================================================*
+_- Recent activity_
 
-*6. GAME DISCOVERY*
+_- Session history_
 
-*============================================================*
+_- Editing and deleting sessions_
 
+_Calculate statistics from real database records._
 
+_Handle time zones correctly._
 
-*Integrate the RAWG API through the backend.*
+_Prevent negative durations, invalid dates and inconsistent_
 
+_playtime totals._
 
+_Explain how derived totals remain consistent when sessions are_
 
-*Implement:*
+_edited or deleted._
 
+_============================================================_
 
+_10. RATINGS AND REVIEWS_
 
-*- Trending games*
+_============================================================_
 
-*- Popular games*
+_Implement a complete review system._
 
-*- Recently released games*
+_Features:_
 
-*- Upcoming releases*
+_- Rating from 0.5 to 5 stars_
 
-*- Highest-rated games*
+_- Written reviews_
 
-*- Games by genre*
+_- Review editing_
 
-*- Games by platform*
+_- Review deletion_
 
-*- Games by developer*
+_- Spoiler warnings_
 
-*- Games by publisher*
+_- Spoiler reveal controls_
 
-*- Similar games*
+_- Review likes_
 
-*- Search autocomplete*
+_- Comments_
 
-*- Search history*
+_- Comment replies_
 
-*- Advanced filtering*
+_- Helpful reviews_
 
-*- Sorting*
+_- Reporting inappropriate content_
 
-*- Pagination*
+_- Review sorting_
 
-*- Infinite scrolling where suitable*
+_- Review filtering_
 
+_Support sorting by:_
 
+_- Most recent_
 
-*Filters must include:*
+_- Most liked_
 
+_- Highest rated_
 
+_- Lowest rated_
 
-*- Genre*
+_Maintain:_
 
-*- Platform*
+_- Average rating_
 
-*- Release year*
+_- Rating distribution_
 
-*- Rating*
+_- Total review count_
 
-*- Developer*
+_- Like count_
 
-*- Publisher*
+_- Comment count_
 
-*- Tags*
+_Prevent duplicate likes and duplicate ratings._
 
-*- Release date range*
+_Use database transactions where multiple records must remain_
 
+_consistent._
 
+_Ensure users cannot edit or delete another user's content_
 
-*Support combined filters.*
+_without appropriate moderation permissions._
 
+_============================================================_
 
+_11. SOCIAL NETWORKING_
 
-*Keep search and filter state in the URL so users can share*
+_============================================================_
 
-*filtered results.*
+_Implement:_
 
+_- Public user profiles_
 
+_- Private user profiles_
 
-*Implement:*
+_- User search_
 
+_- Follow_
 
+_- Unfollow_
 
-*- Debounced search*
+_- Follow requests_
 
-*- Request cancellation*
+_- Accept and reject requests_
 
-*- API response caching*
+_- Followers list_
 
-*- Duplicate request prevention*
+_- Following list_
 
-*- Request timeouts*
+_- Mutual follows_
 
-*- Retry with exponential backoff*
+_- Block users_
 
-*- Rate-limit handling*
+_- Mute users_
 
-*- Graceful fallback when RAWG is unavailable*
+_- Report users_
 
+_Create an activity feed containing:_
 
+_- Games started_
 
-*Respect the provider's current API terms, attribution*
+_- Games completed_
 
-*requirements, caching permissions and quotas.*
+_- Reviews published_
 
+_- Ratings submitted_
 
+_- Collections created_
 
-*Never expose the RAWG API key in browser code.*
+_- New favorite games_
 
+_- Gameplay milestones_
 
+_Implement cursor-based pagination for the activity feed._
 
-*============================================================*
+_Ensure blocked users and private activity are excluded from_
 
-*7. GAME DETAILS PAGE*
+_feeds, searches and recommendations where appropriate._
 
-*============================================================*
+_Explain the tradeoffs between generating feeds on read and_
 
+_generating feeds on write._
 
+_Implement a practical solution suitable for the current scale._
 
-*Every game must have a dedicated details page containing:*
+_============================================================_
 
+_12. REAL-TIME NOTIFICATIONS_
 
+_============================================================_
 
-*- Cover image*
+_Use Socket.IO for real-time updates._
 
-*- Background artwork*
+_Create notifications for:_
 
-*- Title*
+_- New followers_
 
-*- Description*
+_- Follow requests_
 
-*- Release date*
+_- Accepted follow requests_
 
-*- Genres*
+_- Review likes_
 
-*- Tags*
+_- Comments_
 
-*- Platforms*
+_- Replies_
 
-*- Developers*
+_- Mentions_
 
-*- Publishers*
+_- Upcoming wishlist game releases_
 
-*- Screenshots*
+_Support:_
 
-*- Official website*
+_- Notification history_
 
-*- Store links where available*
+_- Unread count_
 
-*- External rating where available*
+_- Mark as read_
 
-*- GameLog community rating*
+_- Mark all as read_
 
-*- Rating distribution*
+_- Notification preferences_
 
-*- User reviews*
+_- Reconnection handling_
 
-*- Friends' reviews*
+_- Offline notification persistence_
 
-*- Similar games*
+_- Duplicate prevention_
 
-*- Personal gaming status*
+_Authenticate socket connections._
 
-*- Add to wishlist*
+_Persist notifications in PostgreSQL so users receive missed_
 
-*- Add to collection*
+_notifications after reconnecting._
 
-*- Log playtime*
+_============================================================_
 
-*- Write a review*
+_13. PERSONALIZED RECOMMENDATION ENGINE_
 
+_============================================================_
 
+_Build a real recommendation engine._
 
-*Keep external ratings separate from GameLog user ratings.*
+_Start with content-based filtering._
 
+_Use available signals such as:_
 
+_- Favorite genres_
 
-*Handle missing metadata gracefully.*
+_- Previously played games_
 
+_- Highly rated games_
 
+_- Game tags_
 
-*Prevent duplicate game records using stable external identifiers*
+_- Developers_
 
-*and database constraints.*
+_- Platforms_
 
+_- Similar users where sufficient data exists_
 
+_Implement:_
 
-*============================================================*
+_- Feature extraction_
 
-*8. PERSONAL GAME LIBRARY*
+_- Feature normalization_
 
-*============================================================*
+_- User preference vectors_
 
+_- Game feature vectors_
 
+_- Cosine similarity_
 
-*Allow users to organize games using the following statuses:*
+_- Weighted scoring_
 
+_- Ranking_
 
+_- Diversity_
 
-*- Wishlist*
+_- Cold-start handling_
 
-*- Planning to play*
+_- Exclusion of completed games where relevant_
 
-*- Currently playing*
+_Display explanations such as:_
 
-*- Completed*
+_"Because you enjoyed Hades."_
 
-*- On hold*
+_"Based on your interest in strategy games."_
 
-*- Dropped*
+_Only generate explanations supported by actual data._
 
-*- Replay*
+_When sufficient interaction data exists, optionally implement_
 
+_collaborative filtering and a hybrid recommendation approach._
 
+_Evaluate recommendation quality using appropriate offline_
 
-*For each library entry, support:*
+_metrics, including:_
 
+_- Precision@K_
 
+_- Recall@K_
 
-*- Game*
+_- NDCG@K_
 
-*- User*
+_- Catalog coverage_
 
-*- Status*
+_Use a proper train/test split and avoid data leakage._
 
-*- Personal rating*
+_If there is insufficient real user data, use clearly labeled_
 
-*- Platform played on*
+_synthetic fixtures for testing and demonstrations._
 
-*- Start date*
+_Never present synthetic evaluation results as real user results._
 
-*- Completion date*
+_Document the mathematics, algorithm, implementation and_
 
-*- Total playtime*
+_limitations in RECOMMENDATION_ENGINE.md._
 
-*- Replay count*
+_============================================================_
 
-*- Personal notes*
+_14. USER ANALYTICS DASHBOARD_
 
-*- Favorite status*
+_============================================================_
 
-*- Visibility*
+_Create an interactive analytics dashboard._
 
+_Include:_
 
+_- Total games played_
 
-*Implement:*
+_- Games completed_
 
+_- Games dropped_
 
+_- Completion percentage_
 
-*- Add a game*
+_- Total playtime_
 
-*- Remove a game*
+_- Average personal rating_
 
-*- Update status*
+_- Favorite genres_
 
-*- Change rating*
+_- Most played platforms_
 
-*- Search personal library*
+_- Most played developers_
 
-*- Sort library*
+_- Monthly gaming hours_
 
-*- Filter library*
+_- Yearly gaming activity_
 
-*- Bulk status updates*
+_- Rating distribution_
 
-*- Custom collections*
+_- Gaming activity heatmap_
 
-*- Public collections*
+_- Longest gaming streak_
 
-*- Private collections*
+_- Most played games_
 
-*- Shareable collection URLs*
+_- Backlog size_
 
+_- Review activity_
 
+_Use real aggregation queries._
 
-*Prevent duplicate library entries using database-level unique*
+_Provide date-range filters._
 
-*constraints.*
+_Use suitable charts with tooltips and accessible labels._
 
+_Implement a personal yearly gaming recap that users can export_
 
+_as an image._
 
-*Handle concurrent updates safely.*
+_Allow users to export their own gaming data as CSV and JSON._
 
+_============================================================_
 
+_15. ADMINISTRATION AND MODERATION_
 
-*Implement optimistic UI updates with rollback on failure.*
+_============================================================_
 
+_Create a separate protected admin dashboard._
 
+_Implement:_
 
-*============================================================*
+_- User management_
 
-*9. GAMEPLAY JOURNAL*
+_- Account suspension_
 
-*============================================================*
+_- Account restoration_
 
+_- Content moderation_
 
+_- Report management_
 
-*Create a gameplay logging system.*
+_- Review moderation_
 
+_- Comment moderation_
 
+_- Platform statistics_
 
-*Users should be able to record:*
+_- API usage statistics_
 
+_- Background job monitoring_
 
+_- Audit logs_
 
-*- Game played*
+_Record sensitive administrative actions._
 
-*- Session date*
+_Prevent standard users from accessing admin APIs even if they_
 
-*- Session duration*
+_manually navigate to admin URLs._
 
-*- Platform*
+_Implement proper authorization tests._
 
-*- Session notes*
+_============================================================_
 
-*- Progress percentage*
+_16. DATABASE DESIGN_
 
-*- Milestones*
+_============================================================_
 
-*- Completion events*
+_Design a normalized PostgreSQL database._
 
+_Include appropriate entities such as:_
 
+_- Users_
 
-*Implement:*
+_- Profiles_
 
+_- Accounts_
 
+_- Sessions_
 
-*- Daily gaming journal*
+_- VerificationTokens_
 
-*- Calendar view*
+_- PasswordResetTokens_
 
-*- Monthly summaries*
+_- Games_
 
-*- Total hours played*
+_- Genres_
 
-*- Gaming streaks*
+_- Platforms_
 
-*- Most played game*
+_- Developers_
 
-*- Recent activity*
+_- Publishers_
 
-*- Session history*
+_- Tags_
 
-*- Editing and deleting sessions*
+_- GameGenres_
 
+_- GamePlatforms_
 
+_- GameTags_
 
-*Calculate statistics from real database records.*
+_- LibraryEntries_
 
+_- PlaySessions_
 
+_- Reviews_
 
-*Handle time zones correctly.*
+_- ReviewLikes_
 
+_- Comments_
 
+_- CommentLikes_
 
-*Prevent negative durations, invalid dates and inconsistent*
+_- Collections_
 
-*playtime totals.*
+_- CollectionGames_
 
+_- Follows_
 
+_- Blocks_
 
-*Explain how derived totals remain consistent when sessions are*
+_- Notifications_
 
-*edited or deleted.*
+_- ActivityEvents_
 
+_- Reports_
 
+_- AuditLogs_
 
-*============================================================*
+_Add other entities when justified._
 
-*10. RATINGS AND REVIEWS*
+_Implement:_
 
-*============================================================*
+_- Primary keys_
 
+_- Foreign keys_
 
+_- Composite keys_
 
-*Implement a complete review system.*
+_- Unique constraints_
 
+_- Check constraints_
 
+_- Appropriate cascading behavior_
 
-*Features:*
+_- Created and updated timestamps_
 
+_- Appropriate indexes_
 
+_- Transactions_
 
-*- Rating from 0.5 to 5 stars*
+_- Database migrations_
 
-*- Written reviews*
+_- Seed scripts_
 
-*- Review editing*
+_- Connection pooling_
 
-*- Review deletion*
+_- Concurrency handling_
 
-*- Spoiler warnings*
+_Explain:_
 
-*- Spoiler reveal controls*
+_- First normal form_
 
-*- Review likes*
+_- Second normal form_
 
-*- Comments*
+_- Third normal form_
 
-*- Comment replies*
+_- Many-to-many relationships_
 
-*- Helpful reviews*
+_- Referential integrity_
 
-*- Reporting inappropriate content*
+_- ACID properties_
 
-*- Review sorting*
+_- Transaction isolation_
 
-*- Review filtering*
+_- Race conditions_
 
+_- Index selection_
 
+_- Query optimization_
 
-*Support sorting by:*
+_- N+1 query problems_
 
+_- Optimistic concurrency control_
 
+_Demonstrate these concepts using actual GameLog examples._
 
-*- Most recent*
+_Generate:_
 
-*- Most liked*
+_- ER diagram_
 
-*- Highest rated*
+_- Relational schema_
 
-*- Lowest rated*
+_- Data dictionary_
 
+_- Migration files_
 
+_- Example SQL queries_
 
-*Maintain:*
+_- Index documentation_
 
+_- Query execution plan analysis_
 
+_Use EXPLAIN ANALYZE on representative queries in a safe_
 
-*- Average rating*
+_development database._
 
-*- Rating distribution*
+_Measure query performance before and after meaningful_
 
-*- Total review count*
+_optimizations._
 
-*- Like count*
+_============================================================_
 
-*- Comment count*
+_17. API DEVELOPMENT_
 
+_============================================================_
 
+_Create a versioned REST API under /api/v1._
 
-*Prevent duplicate likes and duplicate ratings.*
+_Include endpoints covering:_
 
+_- Authentication_
 
+_- Users_
 
-*Use database transactions where multiple records must remain*
+_- Profiles_
 
-*consistent.*
+_- Games_
 
+_- Search_
 
+_- Library_
 
-*Ensure users cannot edit or delete another user's content*
+_- Reviews_
 
-*without appropriate moderation permissions.*
+_- Comments_
 
+_- Collections_
 
+_- Play sessions_
 
-*============================================================*
+_- Social connections_
 
-*11. SOCIAL NETWORKING*
+_- Notifications_
 
-*============================================================*
+_- Recommendations_
 
+_- Analytics_
 
+_- Administration_
 
-*Implement:*
+_Implement:_
 
+_- Consistent response formats_
 
+_- Appropriate HTTP status codes_
 
-*- Public user profiles*
+_- Input validation_
 
-*- Private user profiles*
+_- Pagination_
 
-*- User search*
+_- Sorting_
 
-*- Follow*
+_- Filtering_
 
-*- Unfollow*
+_- Centralized error handling_
 
-*- Follow requests*
+_- Request IDs_
 
-*- Accept and reject requests*
+_- Request size limits_
 
-*- Followers list*
+_- Idempotency where required_
 
-*- Following list*
+_- Rate limiting_
 
-*- Mutual follows*
+_- API documentation_
 
-*- Block users*
+_Generate a complete OpenAPI specification._
 
-*- Mute users*
+_Provide working Swagger documentation and a Postman collection._
 
-*- Report users*
+_Document request and response examples for every major_
 
+_endpoint._
 
+_============================================================_
 
-*Create an activity feed containing:*
+_18. REDIS AND PERFORMANCE OPTIMIZATION_
 
+_============================================================_
 
+_Use Redis where it provides measurable value._
 
-*- Games started*
+_Possible uses:_
 
-*- Games completed*
+_- Popular game caching_
 
-*- Reviews published*
+_- Game details caching_
 
-*- Ratings submitted*
+_- Search result caching_
 
-*- Collections created*
+_- Recommendation caching_
 
-*- New favorite games*
+_- Rate limiting_
 
-*- Gameplay milestones*
+_- Background job queues_
 
+_- Real-time event coordination_
 
+_Implement:_
 
-*Implement cursor-based pagination for the activity feed.*
+_- Cache-aside pattern_
 
+_- Appropriate TTLs_
 
+_- Cache invalidation_
 
-*Ensure blocked users and private activity are excluded from*
+_- Cache key conventions_
 
-*feeds, searches and recommendations where appropriate.*
+_- Cache stampede prevention_
 
+_- Graceful degradation when Redis is unavailable_
 
+_Optimize the frontend using:_
 
-*Explain the tradeoffs between generating feeds on read and*
+_- Lazy loading_
 
-*generating feeds on write.*
+_- Code splitting_
 
+_- Image optimization_
 
+_- Responsive images_
 
-*Implement a practical solution suitable for the current scale.*
+_- Query caching_
 
+_- Debouncing_
 
+_- Request deduplication_
 
-*============================================================*
+_- Pagination_
 
-*12. REAL-TIME NOTIFICATIONS*
+_- Virtualized lists where justified_
 
-*============================================================*
+_- Bundle analysis_
 
+_Optimize the backend using:_
 
+_- Appropriate database indexes_
 
-*Use Socket.IO for real-time updates.*
+_- Efficient queries_
 
+_- Connection pooling_
 
+_- Compression_
 
-*Create notifications for:*
+_- Background processing_
 
+_- Batching_
 
+_- Avoiding unnecessary network requests_
 
-*- New followers*
+_Measure improvements using reproducible benchmarks._
 
-*- Follow requests*
+_============================================================_
 
-*- Accepted follow requests*
+_19. BACKGROUND JOBS_
 
-*- Review likes*
+_============================================================_
 
-*- Comments*
+_Use a dedicated worker process where appropriate._
 
-*- Replies*
+_Implement background processing for:_
 
-*- Mentions*
+_- Verification emails_
 
-*- Upcoming wishlist game releases*
+_- Password reset emails_
 
+_- Recommendation generation_
 
+_- Scheduled release notifications_
 
-*Support:*
+_- Statistics aggregation_
 
+_- Permitted game metadata refreshes_
 
+_- Cleanup of expired sessions_
 
-*- Notification history*
+_Implement:_
 
-*- Unread count*
+_- Job retries_
 
-*- Mark as read*
+_- Exponential backoff_
 
-*- Mark all as read*
+_- Idempotency_
 
-*- Notification preferences*
+_- Failed job handling_
 
-*- Reconnection handling*
+_- Job monitoring_
 
-*- Offline notification persistence*
+_- Graceful shutdown_
 
-*- Duplicate prevention*
+_Ensure the selected Redis service supports the required queue_
 
+_features._
 
+_Provide a simpler deployment option if a separate always-on_
 
-*Authenticate socket connections.*
+_worker exceeds the free hosting budget._
 
+_============================================================_
 
+_20. APPLICATION SECURITY_
 
-*Persist notifications in PostgreSQL so users receive missed*
+_============================================================_
 
-*notifications after reconnecting.*
+_Apply secure development principles throughout the application._
 
+_Implement:_
 
+_- Secure password storage_
 
-*============================================================*
+_- Input validation_
 
-*13. PERSONALIZED RECOMMENDATION ENGINE*
+_- Parameterized database queries_
 
-*============================================================*
+_- Output encoding_
 
+_- XSS prevention_
 
+_- CSRF protection where applicable_
 
-*Build a real recommendation engine.*
+_- Secure cookie configuration_
 
+_- Restricted CORS configuration_
 
+_- Security headers_
 
-*Start with content-based filtering.*
+_- Content Security Policy_
 
+_- Authentication rate limiting_
 
+_- Authorization checks_
 
-*Use available signals such as:*
+_- File upload validation_
 
+_- File size limits_
 
+_- Dependency auditing_
 
-*- Favorite genres*
+_- Secrets management_
 
-*- Previously played games*
+_- Sensitive log redaction_
 
-*- Highly rated games*
+_- Secure error handling_
 
-*- Game tags*
+_Protect personal data._
 
-*- Developers*
+_Never commit:_
 
-*- Platforms*
+_- API keys_
 
-*- Similar users where sufficient data exists*
+_- Database passwords_
 
+_- OAuth secrets_
 
+_- Authentication secrets_
 
-*Implement:*
+_- Production environment files_
 
+_Create a comprehensive .env.example._
 
+_Provide SECURITY.md explaining the application's defensive_
 
-*- Feature extraction*
+_controls and responsible vulnerability disclosure process._
 
-*- Feature normalization*
+_Include automated defensive tests for the application's_
 
-*- User preference vectors*
+_authentication, authorization, input validation and privacy_
 
-*- Game feature vectors*
+_requirements._
 
-*- Cosine similarity*
+_============================================================_
 
-*- Weighted scoring*
+_21. TESTING REQUIREMENTS_
 
-*- Ranking*
+_============================================================_
 
-*- Diversity*
+_Testing is mandatory._
 
-*- Cold-start handling*
+_Do not consider a feature complete until its important behavior_
 
-*- Exclusion of completed games where relevant*
+_has been tested._
 
+_A. UNIT TESTING_
 
+_Test:_
 
-*Display explanations such as:*
+_- Registration validation_
 
+_- Login validation_
 
+_- Password hashing integration_
 
-*"Because you enjoyed Hades."*
+_- Token expiry_
 
-*"Based on your interest in strategy games."*
+_- Rating calculations_
 
+_- Recommendation logic_
 
+_- Playtime calculations_
 
-*Only generate explanations supported by actual data.*
+_- Search parameter validation_
 
+_- Permission checks_
 
+_- Cache key generation_
 
-*When sufficient interaction data exists, optionally implement*
+_- Date and timezone handling_
 
-*collaborative filtering and a hybrid recommendation approach.*
+_B. INTEGRATION TESTING_
 
+_Test:_
 
+_- Registration and login_
 
-*Evaluate recommendation quality using appropriate offline*
+_- Refresh and logout_
 
-*metrics, including:*
+_- Database operations_
 
+_- Adding games to a library_
 
+_- Updating game status_
 
-*- Precision@K*
+_- Wishlist operations_
 
-*- Recall@K*
+_- Creating and editing reviews_
 
-*- NDCG@K*
+_- Review deletion_
 
-*- Catalog coverage*
+_- Duplicate likes_
 
+_- Follow and unfollow_
 
+_- Private profile access_
 
-*Use a proper train/test split and avoid data leakage.*
+_- Notification persistence_
 
+_- Transaction rollback_
 
+_- Cache invalidation_
 
-*If there is insufficient real user data, use clearly labeled*
+_Use isolated test databases._
 
-*synthetic fixtures for testing and demonstrations.*
+_Mock external third-party APIs where appropriate._
 
+_C. FRONTEND TESTING_
 
+_Test:_
 
-*Never present synthetic evaluation results as real user results.*
+_- Form validation_
 
+_- Component rendering_
 
+_- Loading states_
 
-*Document the mathematics, algorithm, implementation and*
+_- Error states_
 
-*limitations in RECOMMENDATION\_ENGINE.md.*
+_- Authentication state_
 
+_- Search filtering_
 
+_- Review submission_
 
-*============================================================*
+_- Library interactions_
 
-*14. USER ANALYTICS DASHBOARD*
+_- Optimistic update rollback_
 
-*============================================================*
+_- Accessibility_
 
+_D. END-TO-END TESTING_
 
+_Use Playwright to simulate:_
 
-*Create an interactive analytics dashboard.*
+_1. Register an account._
 
+_2. Verify the account through a test email mechanism._
 
+_3. Log in._
 
-*Include:*
+_4. Search for a game._
 
+_5. Add it to the wishlist._
 
+_6. Change its status to currently playing._
 
-*- Total games played*
+_7. Record a gameplay session._
 
-*- Games completed*
+_8. Complete the game._
 
-*- Games dropped*
+_9. Submit a review._
 
-*- Completion percentage*
+_10. Follow another test user._
 
-*- Total playtime*
+_11. Receive a notification._
 
-*- Average personal rating*
+_12. View updated analytics._
 
-*- Favorite genres*
+_13. Log out._
 
-*- Most played platforms*
+_E. CONCURRENCY TESTING_
 
-*- Most played developers*
+_Verify correct handling of:_
 
-*- Monthly gaming hours*
+_- Simultaneous duplicate likes_
 
-*- Yearly gaming activity*
+_- Duplicate library additions_
 
-*- Rating distribution*
+_- Concurrent rating submissions_
 
-*- Gaming activity heatmap*
+_- Concurrent profile updates_
 
-*- Longest gaming streak*
+_- Duplicate background jobs_
 
-*- Most played games*
+_F. PERFORMANCE TESTING_
 
-*- Backlog size*
+_Use k6 or Artillery against a local or explicitly authorized_
 
-*- Review activity*
+_staging environment._
 
+_Measure:_
 
+_- Requests per second_
 
-*Use real aggregation queries.*
+_- Average latency_
 
+_- P50 latency_
 
+_- P95 latency_
 
-*Provide date-range filters.*
+_- P99 latency_
 
+_- Error rate_
 
+_- Cache hit rate_
 
-*Use suitable charts with tooltips and accessible labels.*
+_- Database query execution time_
 
+_Test realistic workloads using seeded data._
 
+_Do not load-test external APIs or third-party infrastructure._
 
-*Implement a personal yearly gaming recap that users can export*
+_Aim for meaningful coverage of critical business logic._
 
-*as an image.*
+_Target at least 80% coverage for core backend services where_
 
+_practical._
 
+_Report actual measured coverage._
 
-*Allow users to export their own gaming data as CSV and JSON.*
+_Do not create meaningless tests solely to increase coverage._
 
+_============================================================_
 
+_22. DOCKER AND LOCAL DEVELOPMENT_
 
-*============================================================*
+_============================================================_
 
-*15. ADMINISTRATION AND MODERATION*
+_Containerize the application._
 
-*============================================================*
+_Create:_
 
+_- Frontend Dockerfile_
 
+_- Backend Dockerfile_
 
-*Create a separate protected admin dashboard.*
+_- Worker Dockerfile where applicable_
 
+_- docker-compose.yml_
 
+_- .dockerignore_
 
-*Implement:*
+_- Development configuration_
 
+_- Production configuration_
 
+_Docker Compose should support:_
 
-*- User management*
+_- Frontend_
 
-*- Account suspension*
+_- Backend_
 
-*- Account restoration*
+_- PostgreSQL_
 
-*- Content moderation*
+_- Redis_
 
-*- Report management*
+_- Background worker_
 
-*- Review moderation*
+_- Local test email service_
 
-*- Comment moderation*
+_Implement:_
 
-*- Platform statistics*
+_- Multi-stage builds_
 
-*- API usage statistics*
+_- Non-root application users_
 
-*- Background job monitoring*
+_- Health checks_
 
-*- Audit logs*
+_- Persistent database volumes_
 
+_- Environment variable injection_
 
+_- Service dependency handling_
 
-*Record sensitive administrative actions.*
+_- Graceful shutdown_
 
+_Make local startup possible through a documented command_
 
+_such as:_
 
-*Prevent standard users from accessing admin APIs even if they*
+_docker compose up --build_
 
-*manually navigate to admin URLs.*
+_Also provide a non-Docker setup._
 
+_My development environment is Windows with PowerShell and_
 
+_WSL Ubuntu._
 
-*Implement proper authorization tests.*
+_Provide commands compatible with:_
 
+_- Windows PowerShell_
 
+_- WSL Ubuntu_
 
-*============================================================*
+_- Linux_
 
-*16. DATABASE DESIGN*
+_Create convenient scripts for:_
 
-*============================================================*
+_- Development startup_
 
+_- Dependency installation_
 
+_- Database migrations_
 
-*Design a normalized PostgreSQL database.*
+_- Database seeding_
 
+_- Testing_
 
+_- Linting_
 
-*Include appropriate entities such as:*
+_- Formatting_
 
+_- Production builds_
 
+_- Local development reset_
 
-*- Users*
+_Never reset a production database._
 
-*- Profiles*
+_============================================================_
 
-*- Accounts*
+_23. GITHUB ACTIONS AND CI/CD_
 
-*- Sessions*
+_============================================================_
 
-*- VerificationTokens*
+_Create a complete GitHub Actions workflow._
 
-*- PasswordResetTokens*
+_On every pull request and push:_
 
-*- Games*
+_1. Install dependencies using the lockfile._
 
-*- Genres*
+_2. Validate formatting._
 
-*- Platforms*
+_3. Run ESLint._
 
-*- Developers*
+_4. Run TypeScript type checking._
 
-*- Publishers*
+_5. Validate the database schema._
 
-*- Tags*
+_6. Start isolated PostgreSQL and Redis services._
 
-*- GameGenres*
+_7. Run migrations against the test database._
 
-*- GamePlatforms*
+_8. Run unit tests._
 
-*- GameTags*
+_9. Run integration tests._
 
-*- LibraryEntries*
+_10. Run frontend tests._
 
-*- PlaySessions*
+_11. Build frontend and backend._
 
-*- Reviews*
+_12. Run critical end-to-end tests._
 
-*- ReviewLikes*
+_13. Generate coverage reports._
 
-*- Comments*
+_14. Build Docker images._
 
-*- CommentLikes*
+_15. Run dependency and container security checks._
 
-*- Collections*
+_Configure:_
 
-*- CollectionGames*
+_- Dependency caching_
 
-*- Follows*
+_- Test artifacts_
 
-*- Blocks*
+_- Coverage reports_
 
-*- Notifications*
+_- Playwright screenshots on failure_
 
-*- ActivityEvents*
+_- Workflow concurrency control_
 
-*- Reports*
+_- Minimal workflow permissions_
 
-*- AuditLogs*
+_- Timeout limits_
 
+_- Protected deployment environments_
 
+_Create separate workflows for CI and deployment._
 
-*Add other entities when justified.*
+_Only deploy after required checks pass._
 
+_Configure dependency update automation._
 
+_Document how to configure GitHub secrets and branch protection._
 
-*Implement:*
+_Do not claim remote workflows passed unless they actually ran_
 
+_successfully._
 
+_============================================================_
 
-*- Primary keys*
+_24. COMPLETE HOSTING AND DEPLOYMENT_
 
-*- Foreign keys*
+_============================================================_
 
-*- Composite keys*
+_Prepare the application for complete public deployment._
 
-*- Unique constraints*
+_Default architecture:_
 
-*- Check constraints*
+_Frontend:_
 
-*- Appropriate cascading behavior*
+_Vercel_
 
-*- Created and updated timestamps*
+_Backend:_
 
-*- Appropriate indexes*
+_Render_
 
-*- Transactions*
+_Database:_
 
-*- Database migrations*
+_Neon PostgreSQL_
 
-*- Seed scripts*
+_Cache:_
 
-*- Connection pooling*
+_Compatible managed Redis provider_
 
-*- Concurrency handling*
+_Media:_
 
+_Cloudinary_
 
+_Monitoring:_
 
-*Explain:*
+_Sentry_
 
+_Email:_
 
+_A suitable transactional email provider_
 
-*- First normal form*
+_Before deployment, verify current service availability,_
 
-*- Second normal form*
+_free-tier limits, regional availability, supported runtimes,_
 
-*- Third normal form*
+_WebSocket support, inactivity policies and billing requirements._
 
-*- Many-to-many relationships*
+_Design the cheapest practical working configuration._
 
-*- Referential integrity*
+_If a provider is unsuitable, document the reason and select a_
 
-*- ACID properties*
+_compatible alternative._
 
-*- Transaction isolation*
+_A. POSTGRESQL HOSTING_
 
-*- Race conditions*
+_- Create or guide creation of a managed database._
 
-*- Index selection*
+_- Configure pooled and direct database URLs appropriately._
 
-*- Query optimization*
+_- Apply production migrations safely._
 
-*- N+1 query problems*
+_- Configure connection limits._
 
-*- Optimistic concurrency control*
+_- Configure SSL._
 
+_- Document database backup and restore._
 
+_- Add optional demonstration data separately from real data._
 
-*Demonstrate these concepts using actual GameLog examples.*
+_B. REDIS HOSTING_
 
+_- Configure secure Redis connectivity._
 
+_- Verify compatibility with the chosen caching and queue tools._
 
-*Generate:*
+_- Configure TTLs and connection limits._
 
+_- Handle service unavailability._
 
+_C. BACKEND HOSTING_
 
-*- ER diagram*
+_- Configure production build and start commands._
 
-*- Relational schema*
+_- Configure environment variables._
 
-*- Data dictionary*
+_- Configure port binding._
 
-*- Migration files*
+_- Configure database migrations._
 
-*- Example SQL queries*
+_- Configure health checks._
 
-*- Index documentation*
+_- Configure production logging._
 
-*- Query execution plan analysis*
+_- Configure WebSocket connectivity._
 
+_- Configure graceful shutdown._
 
+_- Add deployment configuration files where supported._
 
-*Use EXPLAIN ANALYZE on representative queries in a safe*
+_D. FRONTEND HOSTING_
 
-*development database.*
+_- Configure production build._
 
+_- Configure frontend environment variables._
 
+_- Configure SPA routing._
 
-*Measure query performance before and after meaningful*
+_- Configure backend API URL._
 
-*optimizations.*
+_- Configure image domains._
 
+_- Configure caching headers._
 
+_- Configure custom error pages._
 
-*============================================================*
+_- Configure preview deployments where practical._
 
-*17. API DEVELOPMENT*
+_E. AUTHENTICATION IN PRODUCTION_
 
-*============================================================*
+_- Configure OAuth callback URLs._
 
+_- Configure allowed origins._
 
+_- Configure HTTPS._
 
-*Create a versioned REST API under /api/v1.*
+_- Configure secure cookies._
 
+_- Verify cross-origin authentication behavior._
 
+_- Account for browser restrictions on third-party cookies._
 
-*Include endpoints covering:*
+_- Prefer a same-site API proxy or shared domain when required._
 
+_- Verify email verification and password reset URLs._
 
+_F. DOMAIN AND HTTPS_
 
-*- Authentication*
+_Provide instructions for:_
 
-*- Users*
+_- Default hosting domains_
 
-*- Profiles*
+_- Optional custom domain_
 
-*- Games*
+_- DNS records_
 
-*- Search*
+_- HTTPS certificates_
 
-*- Library*
+_- Frontend and API subdomains_
 
-*- Reviews*
+_Do not purchase a domain without permission._
 
-*- Comments*
+_G. POST-DEPLOYMENT VERIFICATION_
 
-*- Collections*
+_Verify:_
 
-*- Play sessions*
+_- Homepage loads_
 
-*- Social connections*
+_- Registration works_
 
-*- Notifications*
+_- Login works_
 
-*- Recommendations*
+_- Logout works_
 
-*- Analytics*
+_- Search works_
 
-*- Administration*
+_- RAWG integration works_
 
+_- Database writes persist_
 
+_- Wishlist works_
 
-*Implement:*
+_- Reviews work_
 
+_- Images load_
 
+_- Analytics update_
 
-*- Consistent response formats*
+_- Notifications work_
 
-*- Appropriate HTTP status codes*
+_- Protected pages remain protected_
 
-*- Input validation*
+_- Mobile layout works_
 
-*- Pagination*
+_- Restarting the backend preserves data_
 
-*- Sorting*
+_Create DEPLOYMENT.md with every step, required account,_
 
-*- Filtering*
+_environment variable, command and troubleshooting instruction._
 
-*- Centralized error handling*
+_Where I have already authorized deployment and access is_
 
-*- Request IDs*
+_available, perform the deployment._
 
-*- Request size limits*
+_Otherwise prepare every configuration file and stop only at_
 
-*- Idempotency where required*
+_the specific step requiring my participation._
 
-*- Rate limiting*
+_Never invent a live deployment link._
 
-*- API documentation*
+_============================================================_
 
+_25. MONITORING AND RELIABILITY_
 
+_============================================================_
 
-*Generate a complete OpenAPI specification.*
+_Implement:_
 
+_- Structured application logs_
 
+_- Request IDs_
 
-*Provide working Swagger documentation and a Postman collection.*
+_- Error tracking_
 
+_- Health endpoint_
 
+_- Readiness endpoint_
 
-*Document request and response examples for every major*
+_- Database connectivity checks_
 
-*endpoint.*
+_- Redis connectivity checks_
 
+_- Background worker health checks_
 
+_- Graceful shutdown_
 
-*============================================================*
+_- External API timeout handling_
 
-*18. REDIS AND PERFORMANCE OPTIMIZATION*
+_- Retry policies_
 
-*============================================================*
+_- Database backup documentation_
 
+_- Deployment rollback procedure_
 
+_Create:_
 
-*Use Redis where it provides measurable value.*
+_- MONITORING.md_
 
+_- TROUBLESHOOTING.md_
 
+_- BACKUP_AND_RECOVERY.md_
 
-*Possible uses:*
+_Explain how to diagnose:_
 
+_- Failed deployments_
 
+_- Database connection errors_
 
-*- Popular game caching*
+_- CORS errors_
 
-*- Game details caching*
+_- Authentication failures_
 
-*- Search result caching*
+_- OAuth callback errors_
 
-*- Recommendation caching*
+_- Missing environment variables_
 
-*- Rate limiting*
+_- Redis connection failures_
 
-*- Background job queues*
+_- Slow API responses_
 
-*- Real-time event coordination*
+_- Failed background jobs_
 
+_- External API quota exhaustion_
 
+_============================================================_
 
-*Implement:*
+_26. ADDITIONAL HIGH-VALUE FEATURES_
 
+_============================================================_
 
+_After the core application is complete and tested, implement_
 
-*- Cache-aside pattern*
+_the following features in priority order:_
 
-*- Appropriate TTLs*
+_- Steam library import using official supported APIs_
 
-*- Cache invalidation*
+_- Shareable gaming profile_
 
-*- Cache key conventions*
+_- Public game collections_
 
-*- Cache stampede prevention*
+_- Gaming compatibility score between consenting users_
 
-*- Graceful degradation when Redis is unavailable*
+_- Compare two games_
 
+_- Upcoming release calendar_
 
+_- Personalized yearly gaming recap_
 
-*Optimize the frontend using:*
+_- Progressive Web App support_
 
+_- Offline access to cached public game information_
 
+_- Saved searches_
 
-*- Lazy loading*
+_- Custom game lists_
 
-*- Code splitting*
+_- Achievement badges based on actual activity_
 
-*- Image optimization*
+_- Community polls_
 
-*- Responsive images*
+_- Recommendation explanations_
 
-*- Query caching*
+_Do not compromise the core application to implement optional_
 
-*- Debouncing*
+_features._
 
-*- Request deduplication*
+_Respect external provider terms and user privacy._
 
-*- Pagination*
+_Clearly distinguish completed and deferred features._
 
-*- Virtualized lists where justified*
+_============================================================_
 
-*- Bundle analysis*
+_27. DOCUMENTATION AND GITHUB PRESENTATION_
 
+_============================================================_
 
+_Create a professional GitHub README containing:_
 
-*Optimize the backend using:*
+_- Project name and description_
 
+_- Problem statement_
 
+_- Live demo link when verified_
 
-*- Appropriate database indexes*
+_- Screenshots of the actual application_
 
-*- Efficient queries*
+_- Demo video instructions or actual recording where possible_
 
-*- Connection pooling*
+_- Feature list_
 
-*- Compression*
+_- Technology stack_
 
-*- Background processing*
+_- System architecture diagram_
 
-*- Batching*
+_- Database ER diagram_
 
-*- Avoiding unnecessary network requests*
+_- API documentation_
 
+_- Local setup_
 
+_- Docker setup_
 
-*Measure improvements using reproducible benchmarks.*
+_- Environment variables_
 
+_- Database setup_
 
+_- Testing instructions_
 
-*============================================================*
+_- CI/CD workflow_
 
-*19. BACKGROUND JOBS*
+_- Deployment instructions_
 
-*============================================================*
+_- Performance results_
 
+_- Security considerations_
 
+_- Known limitations_
 
-*Use a dedicated worker process where appropriate.*
+_- Future improvements_
 
+_- Contribution guidelines_
 
+_- License selection guidance_
 
-*Implement background processing for:*
+_Use real screenshots generated from the completed application._
 
+_Do not use fabricated screenshots or fake statistics._
 
+_Generate Mermaid diagrams for:_
 
-*- Verification emails*
+_- System architecture_
 
-*- Password reset emails*
+_- Database relationships_
 
-*- Recommendation generation*
+_- Authentication flow_
 
-*- Scheduled release notifications*
+_- Refresh-token flow_
 
-*- Statistics aggregation*
+_- Game search and caching flow_
 
-*- Permitted game metadata refreshes*
+_- Recommendation pipeline_
 
-*- Cleanup of expired sessions*
+_- Review submission flow_
 
+_- Notification delivery_
 
+_- CI/CD pipeline_
 
-*Implement:*
+_- Deployment architecture_
 
+_Create the following documentation:_
 
+_docs/_
 
-*- Job retries*
+&#x20; _ARCHITECTURE.md_
 
-*- Exponential backoff*
+&#x20; _DATABASE.md_
 
-*- Idempotency*
+&#x20; _API.md_
 
-*- Failed job handling*
+&#x20; _AUTHENTICATION.md_
 
-*- Job monitoring*
+&#x20; _CACHING.md_
 
-*- Graceful shutdown*
+&#x20; _RECOMMENDATION_ENGINE.md_
 
+&#x20; _TESTING.md_
 
+&#x20; _DOCKER.md_
 
-*Ensure the selected Redis service supports the required queue*
+&#x20; _CI_CD.md_
 
-*features.*
+&#x20; _DEPLOYMENT.md_
 
+&#x20; _SECURITY.md_
 
+&#x20; _PERFORMANCE.md_
 
-*Provide a simpler deployment option if a separate always-on*
+&#x20; _SYSTEM_DESIGN.md_
 
-*worker exceeds the free hosting budget.*
+&#x20; _TROUBLESHOOTING.md_
 
+_Also create:_
 
+_- CONTRIBUTING.md_
 
-*============================================================*
+_- SECURITY.md_
 
-*20. APPLICATION SECURITY*
+_- CHANGELOG.md_
 
-*============================================================*
+_- .env.example_
 
+_- Pull request template_
 
+_- Bug report template_
 
-*Apply secure development principles throughout the application.*
+_- Feature request template_
 
+_============================================================_
 
+_28. TEACH ME EVERY IMPORTANT CONCEPT_
 
-*Implement:*
+_============================================================_
 
+_I want to understand and defend this project in interviews._
 
+_Create a comprehensive learning guide named:_
 
-*- Secure password storage*
+_GAMELOG_MASTER_GUIDE.md_
 
-*- Input validation*
+_Explain the project from beginner level to advanced level._
 
-*- Parameterized database queries*
+_For every major concept explain:_
 
-*- Output encoding*
+_1. What it is._
 
-*- XSS prevention*
+_2. Why it is needed._
 
-*- CSRF protection where applicable*
+_3. How it works._
 
-*- Secure cookie configuration*
+_4. Where it is implemented in GameLog._
 
-*- Restricted CORS configuration*
+_5. Which files contain the implementation._
 
-*- Security headers*
+_6. What happens internally._
 
-*- Content Security Policy*
+_7. What could go wrong._
 
-*- Authentication rate limiting*
+_8. How it is tested._
 
-*- Authorization checks*
+_9. What alternatives exist._
 
-*- File upload validation*
+_10. How I should explain it in an interview._
 
-*- File size limits*
+_Cover the following subjects._
 
-*- Dependency auditing*
+_FRONTEND:_
 
-*- Secrets management*
+_- React component architecture_
 
-*- Sensitive log redaction*
+_- Props and state_
 
-*- Secure error handling*
+_- Hooks_
 
+_- useEffect_
 
+_- useMemo_
 
-*Protect personal data.*
+_- useCallback_
 
+_- Rendering and reconciliation_
 
+_- Controlled forms_
 
-*Never commit:*
+_- Routing_
 
+_- State management_
 
+_- Server state_
 
-*- API keys*
+_- Query caching_
 
-*- Database passwords*
+_- Optimistic updates_
 
-*- OAuth secrets*
+_- Responsive design_
 
-*- Authentication secrets*
+_- Accessibility_
 
-*- Production environment files*
+_- Browser rendering_
 
+_- Event loop_
 
+_- Promises_
 
-*Create a comprehensive .env.example.*
+_- Async/await_
 
+_- TypeScript generics_
 
+_- Runtime validation_
 
-*Provide SECURITY.md explaining the application's defensive*
+_BACKEND:_
 
-*controls and responsible vulnerability disclosure process.*
+_- Node.js architecture_
 
+_- Event loop_
 
+_- Express middleware_
 
-*Include automated defensive tests for the application's*
+_- HTTP lifecycle_
 
-*authentication, authorization, input validation and privacy*
+_- REST APIs_
 
-*requirements.*
+_- Controllers and services_
 
+_- Repository pattern_
 
+_- Dependency injection_
 
-*============================================================*
+_- Authentication_
 
-*21. TESTING REQUIREMENTS*
+_- Authorization_
 
-*============================================================*
+_- JWT_
 
+_- OAuth_
 
+_- Cookies_
 
-*Testing is mandatory.*
+_- Sessions_
 
+_- WebSockets_
 
+_- Background jobs_
 
-*Do not consider a feature complete until its important behavior*
+_- Error handling_
 
-*has been tested.*
+_- Rate limiting_
 
+_DATABASE MANAGEMENT:_
 
+_- SQL_
 
-*A. UNIT TESTING*
+_- PostgreSQL_
 
+_- Relationships_
 
+_- Joins_
 
-*Test:*
+_- Aggregations_
 
+_- Subqueries_
 
+_- Normalization_
 
-*- Registration validation*
+_- Indexing_
 
-*- Login validation*
+_- Transactions_
 
-*- Password hashing integration*
+_- ACID properties_
 
-*- Token expiry*
+_- Isolation levels_
 
-*- Rating calculations*
+_- Locks_
 
-*- Recommendation logic*
+_- Deadlocks_
 
-*- Playtime calculations*
+_- Race conditions_
 
-*- Search parameter validation*
+_- Connection pooling_
 
-*- Permission checks*
+_- ORM_
 
-*- Cache key generation*
+_- Database migrations_
 
-*- Date and timezone handling*
+_- Query execution plans_
 
+_COMPUTER NETWORKS:_
 
+_- DNS_
 
-*B. INTEGRATION TESTING*
+_- TCP/IP_
 
+_- HTTP and HTTPS_
 
+_- TLS_
 
-*Test:*
+_- Request and response headers_
 
+_- Status codes_
 
+_- Cookies_
 
-*- Registration and login*
+_- CORS_
 
-*- Refresh and logout*
+_- WebSockets_
 
-*- Database operations*
+_- Reverse proxies_
 
-*- Adding games to a library*
+_- Load balancing_
 
-*- Updating game status*
+_- CDN_
 
-*- Wishlist operations*
+_- Client-server communication_
 
-*- Creating and editing reviews*
+_OPERATING SYSTEMS:_
 
-*- Review deletion*
+_- Processes_
 
-*- Duplicate likes*
+_- Threads_
 
-*- Follow and unfollow*
+_- Concurrency_
 
-*- Private profile access*
+_- Asynchronous I/O_
 
-*- Notification persistence*
+_- Memory management_
 
-*- Transaction rollback*
+_- Environment variables_
 
-*- Cache invalidation*
+_- Ports_
 
+_- Containers_
 
+_- Filesystems_
 
-*Use isolated test databases.*
+_- Process termination_
 
+_SOFTWARE ENGINEERING:_
 
+_- Requirements analysis_
 
-*Mock external third-party APIs where appropriate.*
+_- Agile development_
 
+_- Modular architecture_
 
+_- SOLID principles_
 
-*C. FRONTEND TESTING*
+_- Design patterns_
 
+_- Git workflow_
 
+_- Code reviews_
 
-*Test:*
+_- Unit testing_
 
+_- Integration testing_
 
+_- End-to-end testing_
 
-*- Form validation*
+_- CI/CD_
 
-*- Component rendering*
+_- Technical debt_
 
-*- Loading states*
+_- Refactoring_
 
-*- Error states*
+_- Maintainability_
 
-*- Authentication state*
+_DATA STRUCTURES AND ALGORITHMS:_
 
-*- Search filtering*
+_- Hash maps_
 
-*- Review submission*
+_- Sets_
 
-*- Library interactions*
+_- Queues_
 
-*- Optimistic update rollback*
+_- Priority queues_
 
-*- Accessibility*
+_- Graphs_
 
+_- Sorting_
 
+_- Searching_
 
-*D. END-TO-END TESTING*
+_- Pagination_
 
+_- Ranking algorithms_
 
+_- Recommendation algorithms_
 
-*Use Playwright to simulate:*
+_- Time complexity_
 
+_- Space complexity_
 
+_MACHINE LEARNING:_
 
-*1. Register an account.*
+_- Content-based filtering_
 
-*2. Verify the account through a test email mechanism.*
+_- Collaborative filtering_
 
-*3. Log in.*
+_- Feature engineering_
 
-*4. Search for a game.*
+_- Cosine similarity_
 
-*5. Add it to the wishlist.*
+_- Vector representations_
 
-*6. Change its status to currently playing.*
+_- Cold-start problem_
 
-*7. Record a gameplay session.*
+_- Recommendation evaluation_
 
-*8. Complete the game.*
+_- Data leakage_
 
-*9. Submit a review.*
+_SYSTEM DESIGN:_
 
-*10. Follow another test user.*
+_- Horizontal scaling_
 
-*11. Receive a notification.*
+_- Vertical scaling_
 
-*12. View updated analytics.*
+_- Stateless services_
 
-*13. Log out.*
+_- Database replication_
 
+_- Partitioning_
 
+_- Sharding_
 
-*E. CONCURRENCY TESTING*
+_- Caching_
 
+_- Message queues_
 
+_- Event-driven architecture_
 
-*Verify correct handling of:*
+_- Eventual consistency_
 
+_- CAP theorem_
 
+_- Availability_
 
-*- Simultaneous duplicate likes*
+_- Fault tolerance_
 
-*- Duplicate library additions*
+_- Observability_
 
-*- Concurrent rating submissions*
+_Clearly distinguish concepts implemented in GameLog from_
 
-*- Concurrent profile updates*
+_hypothetical future scaling strategies._
 
-*- Duplicate background jobs*
+_Use diagrams, examples and actual code references._
 
+_============================================================_
 
+_29. INTERVIEW AND PLACEMENT PREPARATION_
 
-*F. PERFORMANCE TESTING*
+_============================================================_
 
+_Create GAMELOG_INTERVIEW_PREP.md._
 
+_Include:_
 
-*Use k6 or Artillery against a local or explicitly authorized*
+_- 30-second project introduction_
 
-*staging environment.*
+_- 60-second project introduction_
 
+_- 2-minute project explanation_
 
+_- 5-minute technical walkthrough_
 
-*Measure:*
+_- Architecture explanation_
 
+_- Database explanation_
 
+_- Most difficult engineering challenges_
 
-*- Requests per second*
+_- Important technical decisions_
 
-*- Average latency*
+_- Tradeoffs_
 
-*- P50 latency*
+_- Limitations_
 
-*- P95 latency*
+_- Future scalability_
 
-*- P99 latency*
+_Create at least 150 project-specific interview questions with_
 
-*- Error rate*
+_detailed answers._
 
-*- Cache hit rate*
+_Include beginner, intermediate and advanced questions._
 
-*- Database query execution time*
+_Include questions such as:_
 
+_- Why PostgreSQL instead of MongoDB?_
 
+_- Why React?_
 
-*Test realistic workloads using seeded data.*
+_- Why TypeScript?_
 
+_- Why Redis?_
 
+_- How does authentication work?_
 
-*Do not load-test external APIs or third-party infrastructure.*
+_- How do refresh tokens work?_
 
+_- How do you prevent duplicate likes?_
 
+_- How do you handle concurrent updates?_
 
-*Aim for meaningful coverage of critical business logic.*
+_- How does your recommendation system work?_
 
+_- How do you invalidate cached data?_
 
+_- What happens when RAWG goes down?_
 
-*Target at least 80% coverage for core backend services where*
+_- What happens when Redis goes down?_
 
-*practical.*
+_- What happens when the database goes down?_
 
+_- How do you prevent N+1 queries?_
 
+_- How would you scale to 100,000 users?_
 
-*Report actual measured coverage.*
+_- How would you scale to one million users?_
 
+_- How do you deploy without losing data?_
 
+_- How does your CI/CD pipeline work?_
 
-*Do not create meaningless tests solely to increase coverage.*
+_- What would you redesign with more time?_
 
+_Base all answers on the actual implementation._
 
+_Create a separate system design exercise showing how the_
 
-*============================================================*
+_application could evolve from a student project to a large_
 
-*22. DOCKER AND LOCAL DEVELOPMENT*
+_gaming platform._
 
-*============================================================*
+_============================================================_
 
+_30. RESUME AND PORTFOLIO MATERIAL_
 
+_============================================================_
 
-*Containerize the application.*
+_Create RESUME_BULLETS.md containing:_
 
+_- Three ATS-friendly resume bullets_
 
+_- Five alternative technical resume bullets_
 
-*Create:*
+_- A backend-focused version_
 
+_- A full-stack-focused version_
 
+_- A DevOps-focused version_
 
-*- Frontend Dockerfile*
+_- An ML-focused version_
 
-*- Backend Dockerfile*
+_- A short GitHub description_
 
-*- Worker Dockerfile where applicable*
+_- A LinkedIn project description_
 
-*- docker-compose.yml*
+_- A portfolio website description_
 
-*- .dockerignore*
+_Use only verified functionality and measured results._
 
-*- Development configuration*
+_Where possible, include:_
 
-*- Production configuration*
+_- Number of implemented API endpoints_
 
+_- Number of database entities_
 
+_- Number of automated tests_
 
-*Docker Compose should support:*
+_- Actual test coverage_
 
+_- Measured API latency_
 
+_- Measured caching improvements_
 
-*- Frontend*
+_- Measured database optimization results_
 
-*- Backend*
+_- Deployment status_
 
-*- PostgreSQL*
+_Do not invent numerical improvements._
 
-*- Redis*
+_Do not claim production traffic, real users or business impact_
 
-*- Background worker*
+_without evidence._
 
-*- Local test email service*
+_Provide reproducible commands for every reported technical metric._
 
+_============================================================_
 
+_31. IMPLEMENTATION MILESTONES_
 
-*Implement:*
+_============================================================_
 
+_Execute in this order:_
 
+_Phase 0: Existing repository audit and planning_
 
-*- Multi-stage builds*
+_Phase 1: Project initialization and workspace setup_
 
-*- Non-root application users*
+_Phase 2: Database design and migrations_
 
-*- Health checks*
+_Phase 3: Authentication and authorization_
 
-*- Persistent database volumes*
+_Phase 4: Design system and frontend foundation_
 
-*- Environment variable injection*
+_Phase 5: RAWG integration and game discovery_
 
-*- Service dependency handling*
+_Phase 6: Game details and personal library_
 
-*- Graceful shutdown*
+_Phase 7: Wishlist and gameplay journal_
 
+_Phase 8: Reviews, ratings and comments_
 
+_Phase 9: Social networking and activity feed_
 
-*Make local startup possible through a documented command*
+_Phase 10: Real-time notifications_
 
-*such as:*
+_Phase 11: Recommendation engine_
 
+_Phase 12: Analytics dashboard_
 
+_Phase 13: Administration and moderation_
 
-*docker compose up --build*
+_Phase 14: Redis caching and background processing_
 
+_Phase 15: Security review and reliability improvements_
 
+_Phase 16: Comprehensive automated testing_
 
-*Also provide a non-Docker setup.*
+_Phase 17: Docker and containerization_
 
+_Phase 18: GitHub Actions and CI/CD_
 
+_Phase 19: Hosting and deployment_
 
-*My development environment is Windows with PowerShell and*
+_Phase 20: Performance benchmarking_
 
-*WSL Ubuntu.*
+_Phase 21: Optional advanced features_
 
+_Phase 22: Documentation and screenshots_
 
+_Phase 23: Interview preparation and resume material_
 
-*Provide commands compatible with:*
+_Phase 24: Final end-to-end verification_
 
+_Write relevant tests during every phase._
 
+_After each phase:_
 
-*- Windows PowerShell*
+_- Update TASKS.md._
 
-*- WSL Ubuntu*
+_- Update PROGRESS.md._
 
-*- Linux*
+_- Run relevant tests._
 
+_- Fix discovered errors._
 
+_- Run type checking._
 
-*Create convenient scripts for:*
+_- Verify affected functionality._
 
+_- Record remaining limitations._
 
+_- Explain the concepts implemented._
 
-*- Development startup*
+_- Record the next milestone._
 
-*- Dependency installation*
+_Make logical local Git commits when authorized and available._
 
-*- Database migrations*
+_Never push to a remote repository without authorization._
 
-*- Database seeding*
+_If the context window becomes full, preserve a complete_
 
-*- Testing*
+_continuation record in PROJECT_STATE.md containing:_
 
-*- Linting*
+_- Completed features_
 
-*- Formatting*
+_- Current architecture_
 
-*- Production builds*
+_- Important file locations_
 
-*- Local development reset*
+_- Current phase_
 
+_- Verified test results_
 
+_- Known bugs_
 
-*Never reset a production database.*
+_- Remaining tasks_
 
+_- Required credentials_
 
+_- Exact next steps_
 
-*============================================================*
+_Resume from this record in subsequent sessions._
 
-*23. GITHUB ACTIONS AND CI/CD*
+_============================================================_
 
-*============================================================*
+_32. FINAL ACCEPTANCE CRITERIA_
 
+_============================================================_
 
+_The project is complete when:_
 
-*Create a complete GitHub Actions workflow.*
+_\[ ] Fresh installation succeeds._
 
+_\[ ] All required dependencies are documented._
 
+_\[ ] Database migrations work on an empty database._
 
-*On every pull request and push:*
+_\[ ] Seed data works._
 
+_\[ ] Registration and authentication work._
 
+_\[ ] RAWG integration works with valid credentials._
 
-*1. Install dependencies using the lockfile.*
+_\[ ] Game search and filtering work._
 
-*2. Validate formatting.*
+_\[ ] Wishlist operations work._
 
-*3. Run ESLint.*
+_\[ ] Library management works._
 
-*4. Run TypeScript type checking.*
+_\[ ] Reviews and ratings work._
 
-*5. Validate the database schema.*
+_\[ ] Social functionality works._
 
-*6. Start isolated PostgreSQL and Redis services.*
+_\[ ] Privacy controls work._
 
-*7. Run migrations against the test database.*
+_\[ ] Notifications work._
 
-*8. Run unit tests.*
+_\[ ] Recommendations work._
 
-*9. Run integration tests.*
+_\[ ] Analytics use actual database records._
 
-*10. Run frontend tests.*
+_\[ ] Admin functionality is protected._
 
-*11. Build frontend and backend.*
+_\[ ] Frontend works on mobile and desktop._
 
-*12. Run critical end-to-end tests.*
+_\[ ] No unintended placeholder buttons remain._
 
-*13. Generate coverage reports.*
+_\[ ] No hardcoded secrets exist._
 
-*14. Build Docker images.*
+_\[ ] TypeScript checks pass._
 
-*15. Run dependency and container security checks.*
+_\[ ] Lint checks pass._
 
+_\[ ] Unit tests pass._
 
+_\[ ] Integration tests pass._
 
-*Configure:*
+_\[ ] End-to-end tests pass._
 
+_\[ ] Production build succeeds._
 
+_\[ ] Docker setup works._
 
-*- Dependency caching*
+_\[ ] CI/CD workflows are configured._
 
-*- Test artifacts*
+_\[ ] Remote CI results are verified where accessible._
 
-*- Coverage reports*
+_\[ ] Deployment configuration is complete._
 
-*- Playwright screenshots on failure*
+_\[ ] Live deployment is verified when authorized._
 
-*- Workflow concurrency control*
+_\[ ] Documentation is complete._
 
-*- Minimal workflow permissions*
+_\[ ] Architecture diagrams are accurate._
 
-*- Timeout limits*
+_\[ ] Screenshots reflect the real application._
 
-*- Protected deployment environments*
+_\[ ] Performance results are reproducible._
 
+_\[ ] Interview preparation guide is complete._
 
+_\[ ] Resume bullets are factually supported._
 
-*Create separate workflows for CI and deployment.*
+_At the end, provide a final report containing:_
 
+_1. What was implemented._
 
+_2. What was tested._
 
-*Only deploy after required checks pass.*
+_3. What passed._
 
+_4. What failed._
 
+_5. What remains blocked._
 
-*Configure dependency update automation.*
+_6. How to run the application locally._
 
+_7. How to access the deployed application._
 
+_8. How to maintain the application._
 
-*Document how to configure GitHub secrets and branch protection.*
+_9. How to demonstrate it to recruiters._
 
+_10. What I should study before an interview._
 
+_Do not declare the project complete if important acceptance_
 
-*Do not claim remote workflows passed unless they actually ran*
+_criteria remain outstanding._
 
-*successfully.*
+_Begin now by inspecting the workspace and existing repository._
 
-
-
-*============================================================*
-
-*24. COMPLETE HOSTING AND DEPLOYMENT*
-
-*============================================================*
-
-
-
-*Prepare the application for complete public deployment.*
-
-
-
-*Default architecture:*
-
-
-
-*Frontend:*
-
-*Vercel*
-
-
-
-*Backend:*
-
-*Render*
-
-
-
-*Database:*
-
-*Neon PostgreSQL*
-
-
-
-*Cache:*
-
-*Compatible managed Redis provider*
-
-
-
-*Media:*
-
-*Cloudinary*
-
-
-
-*Monitoring:*
-
-*Sentry*
-
-
-
-*Email:*
-
-*A suitable transactional email provider*
-
-
-
-*Before deployment, verify current service availability,*
-
-*free-tier limits, regional availability, supported runtimes,*
-
-*WebSocket support, inactivity policies and billing requirements.*
-
-
-
-*Design the cheapest practical working configuration.*
-
-
-
-*If a provider is unsuitable, document the reason and select a*
-
-*compatible alternative.*
-
-
-
-*A. POSTGRESQL HOSTING*
-
-
-
-*- Create or guide creation of a managed database.*
-
-*- Configure pooled and direct database URLs appropriately.*
-
-*- Apply production migrations safely.*
-
-*- Configure connection limits.*
-
-*- Configure SSL.*
-
-*- Document database backup and restore.*
-
-*- Add optional demonstration data separately from real data.*
-
-
-
-*B. REDIS HOSTING*
-
-
-
-*- Configure secure Redis connectivity.*
-
-*- Verify compatibility with the chosen caching and queue tools.*
-
-*- Configure TTLs and connection limits.*
-
-*- Handle service unavailability.*
-
-
-
-*C. BACKEND HOSTING*
-
-
-
-*- Configure production build and start commands.*
-
-*- Configure environment variables.*
-
-*- Configure port binding.*
-
-*- Configure database migrations.*
-
-*- Configure health checks.*
-
-*- Configure production logging.*
-
-*- Configure WebSocket connectivity.*
-
-*- Configure graceful shutdown.*
-
-*- Add deployment configuration files where supported.*
-
-
-
-*D. FRONTEND HOSTING*
-
-
-
-*- Configure production build.*
-
-*- Configure frontend environment variables.*
-
-*- Configure SPA routing.*
-
-*- Configure backend API URL.*
-
-*- Configure image domains.*
-
-*- Configure caching headers.*
-
-*- Configure custom error pages.*
-
-*- Configure preview deployments where practical.*
-
-
-
-*E. AUTHENTICATION IN PRODUCTION*
-
-
-
-*- Configure OAuth callback URLs.*
-
-*- Configure allowed origins.*
-
-*- Configure HTTPS.*
-
-*- Configure secure cookies.*
-
-*- Verify cross-origin authentication behavior.*
-
-*- Account for browser restrictions on third-party cookies.*
-
-*- Prefer a same-site API proxy or shared domain when required.*
-
-*- Verify email verification and password reset URLs.*
-
-
-
-*F. DOMAIN AND HTTPS*
-
-
-
-*Provide instructions for:*
-
-
-
-*- Default hosting domains*
-
-*- Optional custom domain*
-
-*- DNS records*
-
-*- HTTPS certificates*
-
-*- Frontend and API subdomains*
-
-
-
-*Do not purchase a domain without permission.*
-
-
-
-*G. POST-DEPLOYMENT VERIFICATION*
-
-
-
-*Verify:*
-
-
-
-*- Homepage loads*
-
-*- Registration works*
-
-*- Login works*
-
-*- Logout works*
-
-*- Search works*
-
-*- RAWG integration works*
-
-*- Database writes persist*
-
-*- Wishlist works*
-
-*- Reviews work*
-
-*- Images load*
-
-*- Analytics update*
-
-*- Notifications work*
-
-*- Protected pages remain protected*
-
-*- Mobile layout works*
-
-*- Restarting the backend preserves data*
-
-
-
-*Create DEPLOYMENT.md with every step, required account,*
-
-*environment variable, command and troubleshooting instruction.*
-
-
-
-*Where I have already authorized deployment and access is*
-
-*available, perform the deployment.*
-
-
-
-*Otherwise prepare every configuration file and stop only at*
-
-*the specific step requiring my participation.*
-
-
-
-*Never invent a live deployment link.*
-
-
-
-*============================================================*
-
-*25. MONITORING AND RELIABILITY*
-
-*============================================================*
-
-
-
-*Implement:*
-
-
-
-*- Structured application logs*
-
-*- Request IDs*
-
-*- Error tracking*
-
-*- Health endpoint*
-
-*- Readiness endpoint*
-
-*- Database connectivity checks*
-
-*- Redis connectivity checks*
-
-*- Background worker health checks*
-
-*- Graceful shutdown*
-
-*- External API timeout handling*
-
-*- Retry policies*
-
-*- Database backup documentation*
-
-*- Deployment rollback procedure*
-
-
-
-*Create:*
-
-
-
-*- MONITORING.md*
-
-*- TROUBLESHOOTING.md*
-
-*- BACKUP\_AND\_RECOVERY.md*
-
-
-
-*Explain how to diagnose:*
-
-
-
-*- Failed deployments*
-
-*- Database connection errors*
-
-*- CORS errors*
-
-*- Authentication failures*
-
-*- OAuth callback errors*
-
-*- Missing environment variables*
-
-*- Redis connection failures*
-
-*- Slow API responses*
-
-*- Failed background jobs*
-
-*- External API quota exhaustion*
-
-
-
-*============================================================*
-
-*26. ADDITIONAL HIGH-VALUE FEATURES*
-
-*============================================================*
-
-
-
-*After the core application is complete and tested, implement*
-
-*the following features in priority order:*
-
-
-
-*- Steam library import using official supported APIs*
-
-*- Shareable gaming profile*
-
-*- Public game collections*
-
-*- Gaming compatibility score between consenting users*
-
-*- Compare two games*
-
-*- Upcoming release calendar*
-
-*- Personalized yearly gaming recap*
-
-*- Progressive Web App support*
-
-*- Offline access to cached public game information*
-
-*- Saved searches*
-
-*- Custom game lists*
-
-*- Achievement badges based on actual activity*
-
-*- Community polls*
-
-*- Recommendation explanations*
-
-
-
-*Do not compromise the core application to implement optional*
-
-*features.*
-
-
-
-*Respect external provider terms and user privacy.*
-
-
-
-*Clearly distinguish completed and deferred features.*
-
-
-
-*============================================================*
-
-*27. DOCUMENTATION AND GITHUB PRESENTATION*
-
-*============================================================*
-
-
-
-*Create a professional GitHub README containing:*
-
-
-
-*- Project name and description*
-
-*- Problem statement*
-
-*- Live demo link when verified*
-
-*- Screenshots of the actual application*
-
-*- Demo video instructions or actual recording where possible*
-
-*- Feature list*
-
-*- Technology stack*
-
-*- System architecture diagram*
-
-*- Database ER diagram*
-
-*- API documentation*
-
-*- Local setup*
-
-*- Docker setup*
-
-*- Environment variables*
-
-*- Database setup*
-
-*- Testing instructions*
-
-*- CI/CD workflow*
-
-*- Deployment instructions*
-
-*- Performance results*
-
-*- Security considerations*
-
-*- Known limitations*
-
-*- Future improvements*
-
-*- Contribution guidelines*
-
-*- License selection guidance*
-
-
-
-*Use real screenshots generated from the completed application.*
-
-
-
-*Do not use fabricated screenshots or fake statistics.*
-
-
-
-*Generate Mermaid diagrams for:*
-
-
-
-*- System architecture*
-
-*- Database relationships*
-
-*- Authentication flow*
-
-*- Refresh-token flow*
-
-*- Game search and caching flow*
-
-*- Recommendation pipeline*
-
-*- Review submission flow*
-
-*- Notification delivery*
-
-*- CI/CD pipeline*
-
-*- Deployment architecture*
-
-
-
-*Create the following documentation:*
-
-
-
-*docs/*
-
-&#x20; *ARCHITECTURE.md*
-
-&#x20; *DATABASE.md*
-
-&#x20; *API.md*
-
-&#x20; *AUTHENTICATION.md*
-
-&#x20; *CACHING.md*
-
-&#x20; *RECOMMENDATION\_ENGINE.md*
-
-&#x20; *TESTING.md*
-
-&#x20; *DOCKER.md*
-
-&#x20; *CI\_CD.md*
-
-&#x20; *DEPLOYMENT.md*
-
-&#x20; *SECURITY.md*
-
-&#x20; *PERFORMANCE.md*
-
-&#x20; *SYSTEM\_DESIGN.md*
-
-&#x20; *TROUBLESHOOTING.md*
-
-
-
-*Also create:*
-
-
-
-*- CONTRIBUTING.md*
-
-*- SECURITY.md*
-
-*- CHANGELOG.md*
-
-*- .env.example*
-
-*- Pull request template*
-
-*- Bug report template*
-
-*- Feature request template*
-
-
-
-*============================================================*
-
-*28. TEACH ME EVERY IMPORTANT CONCEPT*
-
-*============================================================*
-
-
-
-*I want to understand and defend this project in interviews.*
-
-
-
-*Create a comprehensive learning guide named:*
-
-
-
-*GAMELOG\_MASTER\_GUIDE.md*
-
-
-
-*Explain the project from beginner level to advanced level.*
-
-
-
-*For every major concept explain:*
-
-
-
-*1. What it is.*
-
-*2. Why it is needed.*
-
-*3. How it works.*
-
-*4. Where it is implemented in GameLog.*
-
-*5. Which files contain the implementation.*
-
-*6. What happens internally.*
-
-*7. What could go wrong.*
-
-*8. How it is tested.*
-
-*9. What alternatives exist.*
-
-*10. How I should explain it in an interview.*
-
-
-
-*Cover the following subjects.*
-
-
-
-*FRONTEND:*
-
-
-
-*- React component architecture*
-
-*- Props and state*
-
-*- Hooks*
-
-*- useEffect*
-
-*- useMemo*
-
-*- useCallback*
-
-*- Rendering and reconciliation*
-
-*- Controlled forms*
-
-*- Routing*
-
-*- State management*
-
-*- Server state*
-
-*- Query caching*
-
-*- Optimistic updates*
-
-*- Responsive design*
-
-*- Accessibility*
-
-*- Browser rendering*
-
-*- Event loop*
-
-*- Promises*
-
-*- Async/await*
-
-*- TypeScript generics*
-
-*- Runtime validation*
-
-
-
-*BACKEND:*
-
-
-
-*- Node.js architecture*
-
-*- Event loop*
-
-*- Express middleware*
-
-*- HTTP lifecycle*
-
-*- REST APIs*
-
-*- Controllers and services*
-
-*- Repository pattern*
-
-*- Dependency injection*
-
-*- Authentication*
-
-*- Authorization*
-
-*- JWT*
-
-*- OAuth*
-
-*- Cookies*
-
-*- Sessions*
-
-*- WebSockets*
-
-*- Background jobs*
-
-*- Error handling*
-
-*- Rate limiting*
-
-
-
-*DATABASE MANAGEMENT:*
-
-
-
-*- SQL*
-
-*- PostgreSQL*
-
-*- Relationships*
-
-*- Joins*
-
-*- Aggregations*
-
-*- Subqueries*
-
-*- Normalization*
-
-*- Indexing*
-
-*- Transactions*
-
-*- ACID properties*
-
-*- Isolation levels*
-
-*- Locks*
-
-*- Deadlocks*
-
-*- Race conditions*
-
-*- Connection pooling*
-
-*- ORM*
-
-*- Database migrations*
-
-*- Query execution plans*
-
-
-
-*COMPUTER NETWORKS:*
-
-
-
-*- DNS*
-
-*- TCP/IP*
-
-*- HTTP and HTTPS*
-
-*- TLS*
-
-*- Request and response headers*
-
-*- Status codes*
-
-*- Cookies*
-
-*- CORS*
-
-*- WebSockets*
-
-*- Reverse proxies*
-
-*- Load balancing*
-
-*- CDN*
-
-*- Client-server communication*
-
-
-
-*OPERATING SYSTEMS:*
-
-
-
-*- Processes*
-
-*- Threads*
-
-*- Concurrency*
-
-*- Asynchronous I/O*
-
-*- Memory management*
-
-*- Environment variables*
-
-*- Ports*
-
-*- Containers*
-
-*- Filesystems*
-
-*- Process termination*
-
-
-
-*SOFTWARE ENGINEERING:*
-
-
-
-*- Requirements analysis*
-
-*- Agile development*
-
-*- Modular architecture*
-
-*- SOLID principles*
-
-*- Design patterns*
-
-*- Git workflow*
-
-*- Code reviews*
-
-*- Unit testing*
-
-*- Integration testing*
-
-*- End-to-end testing*
-
-*- CI/CD*
-
-*- Technical debt*
-
-*- Refactoring*
-
-*- Maintainability*
-
-
-
-*DATA STRUCTURES AND ALGORITHMS:*
-
-
-
-*- Hash maps*
-
-*- Sets*
-
-*- Queues*
-
-*- Priority queues*
-
-*- Graphs*
-
-*- Sorting*
-
-*- Searching*
-
-*- Pagination*
-
-*- Ranking algorithms*
-
-*- Recommendation algorithms*
-
-*- Time complexity*
-
-*- Space complexity*
-
-
-
-*MACHINE LEARNING:*
-
-
-
-*- Content-based filtering*
-
-*- Collaborative filtering*
-
-*- Feature engineering*
-
-*- Cosine similarity*
-
-*- Vector representations*
-
-*- Cold-start problem*
-
-*- Recommendation evaluation*
-
-*- Data leakage*
-
-
-
-*SYSTEM DESIGN:*
-
-
-
-*- Horizontal scaling*
-
-*- Vertical scaling*
-
-*- Stateless services*
-
-*- Database replication*
-
-*- Partitioning*
-
-*- Sharding*
-
-*- Caching*
-
-*- Message queues*
-
-*- Event-driven architecture*
-
-*- Eventual consistency*
-
-*- CAP theorem*
-
-*- Availability*
-
-*- Fault tolerance*
-
-*- Observability*
-
-
-
-*Clearly distinguish concepts implemented in GameLog from*
-
-*hypothetical future scaling strategies.*
-
-
-
-*Use diagrams, examples and actual code references.*
-
-
-
-*============================================================*
-
-*29. INTERVIEW AND PLACEMENT PREPARATION*
-
-*============================================================*
-
-
-
-*Create GAMELOG\_INTERVIEW\_PREP.md.*
-
-
-
-*Include:*
-
-
-
-*- 30-second project introduction*
-
-*- 60-second project introduction*
-
-*- 2-minute project explanation*
-
-*- 5-minute technical walkthrough*
-
-*- Architecture explanation*
-
-*- Database explanation*
-
-*- Most difficult engineering challenges*
-
-*- Important technical decisions*
-
-*- Tradeoffs*
-
-*- Limitations*
-
-*- Future scalability*
-
-
-
-*Create at least 150 project-specific interview questions with*
-
-*detailed answers.*
-
-
-
-*Include beginner, intermediate and advanced questions.*
-
-
-
-*Include questions such as:*
-
-
-
-*- Why PostgreSQL instead of MongoDB?*
-
-*- Why React?*
-
-*- Why TypeScript?*
-
-*- Why Redis?*
-
-*- How does authentication work?*
-
-*- How do refresh tokens work?*
-
-*- How do you prevent duplicate likes?*
-
-*- How do you handle concurrent updates?*
-
-*- How does your recommendation system work?*
-
-*- How do you invalidate cached data?*
-
-*- What happens when RAWG goes down?*
-
-*- What happens when Redis goes down?*
-
-*- What happens when the database goes down?*
-
-*- How do you prevent N+1 queries?*
-
-*- How would you scale to 100,000 users?*
-
-*- How would you scale to one million users?*
-
-*- How do you deploy without losing data?*
-
-*- How does your CI/CD pipeline work?*
-
-*- What would you redesign with more time?*
-
-
-
-*Base all answers on the actual implementation.*
-
-
-
-*Create a separate system design exercise showing how the*
-
-*application could evolve from a student project to a large*
-
-*gaming platform.*
-
-
-
-*============================================================*
-
-*30. RESUME AND PORTFOLIO MATERIAL*
-
-*============================================================*
-
-
-
-*Create RESUME\_BULLETS.md containing:*
-
-
-
-*- Three ATS-friendly resume bullets*
-
-*- Five alternative technical resume bullets*
-
-*- A backend-focused version*
-
-*- A full-stack-focused version*
-
-*- A DevOps-focused version*
-
-*- An ML-focused version*
-
-*- A short GitHub description*
-
-*- A LinkedIn project description*
-
-*- A portfolio website description*
-
-
-
-*Use only verified functionality and measured results.*
-
-
-
-*Where possible, include:*
-
-
-
-*- Number of implemented API endpoints*
-
-*- Number of database entities*
-
-*- Number of automated tests*
-
-*- Actual test coverage*
-
-*- Measured API latency*
-
-*- Measured caching improvements*
-
-*- Measured database optimization results*
-
-*- Deployment status*
-
-
-
-*Do not invent numerical improvements.*
-
-
-
-*Do not claim production traffic, real users or business impact*
-
-*without evidence.*
-
-
-
-*Provide reproducible commands for every reported technical metric.*
-
-
-
-*============================================================*
-
-*31. IMPLEMENTATION MILESTONES*
-
-*============================================================*
-
-
-
-*Execute in this order:*
-
-
-
-*Phase 0: Existing repository audit and planning*
-
-*Phase 1: Project initialization and workspace setup*
-
-*Phase 2: Database design and migrations*
-
-*Phase 3: Authentication and authorization*
-
-*Phase 4: Design system and frontend foundation*
-
-*Phase 5: RAWG integration and game discovery*
-
-*Phase 6: Game details and personal library*
-
-*Phase 7: Wishlist and gameplay journal*
-
-*Phase 8: Reviews, ratings and comments*
-
-*Phase 9: Social networking and activity feed*
-
-*Phase 10: Real-time notifications*
-
-*Phase 11: Recommendation engine*
-
-*Phase 12: Analytics dashboard*
-
-*Phase 13: Administration and moderation*
-
-*Phase 14: Redis caching and background processing*
-
-*Phase 15: Security review and reliability improvements*
-
-*Phase 16: Comprehensive automated testing*
-
-*Phase 17: Docker and containerization*
-
-*Phase 18: GitHub Actions and CI/CD*
-
-*Phase 19: Hosting and deployment*
-
-*Phase 20: Performance benchmarking*
-
-*Phase 21: Optional advanced features*
-
-*Phase 22: Documentation and screenshots*
-
-*Phase 23: Interview preparation and resume material*
-
-*Phase 24: Final end-to-end verification*
-
-
-
-*Write relevant tests during every phase.*
-
-
-
-*After each phase:*
-
-
-
-*- Update TASKS.md.*
-
-*- Update PROGRESS.md.*
-
-*- Run relevant tests.*
-
-*- Fix discovered errors.*
-
-*- Run type checking.*
-
-*- Verify affected functionality.*
-
-*- Record remaining limitations.*
-
-*- Explain the concepts implemented.*
-
-*- Record the next milestone.*
-
-
-
-*Make logical local Git commits when authorized and available.*
-
-
-
-*Never push to a remote repository without authorization.*
-
-
-
-*If the context window becomes full, preserve a complete*
-
-*continuation record in PROJECT\_STATE.md containing:*
-
-
-
-*- Completed features*
-
-*- Current architecture*
-
-*- Important file locations*
-
-*- Current phase*
-
-*- Verified test results*
-
-*- Known bugs*
-
-*- Remaining tasks*
-
-*- Required credentials*
-
-*- Exact next steps*
-
-
-
-*Resume from this record in subsequent sessions.*
-
-
-
-*============================================================*
-
-*32. FINAL ACCEPTANCE CRITERIA*
-
-*============================================================*
-
-
-
-*The project is complete when:*
-
-
-
-*\[ ] Fresh installation succeeds.*
-
-*\[ ] All required dependencies are documented.*
-
-*\[ ] Database migrations work on an empty database.*
-
-*\[ ] Seed data works.*
-
-*\[ ] Registration and authentication work.*
-
-*\[ ] RAWG integration works with valid credentials.*
-
-*\[ ] Game search and filtering work.*
-
-*\[ ] Wishlist operations work.*
-
-*\[ ] Library management works.*
-
-*\[ ] Reviews and ratings work.*
-
-*\[ ] Social functionality works.*
-
-*\[ ] Privacy controls work.*
-
-*\[ ] Notifications work.*
-
-*\[ ] Recommendations work.*
-
-*\[ ] Analytics use actual database records.*
-
-*\[ ] Admin functionality is protected.*
-
-*\[ ] Frontend works on mobile and desktop.*
-
-*\[ ] No unintended placeholder buttons remain.*
-
-*\[ ] No hardcoded secrets exist.*
-
-*\[ ] TypeScript checks pass.*
-
-*\[ ] Lint checks pass.*
-
-*\[ ] Unit tests pass.*
-
-*\[ ] Integration tests pass.*
-
-*\[ ] End-to-end tests pass.*
-
-*\[ ] Production build succeeds.*
-
-*\[ ] Docker setup works.*
-
-*\[ ] CI/CD workflows are configured.*
-
-*\[ ] Remote CI results are verified where accessible.*
-
-*\[ ] Deployment configuration is complete.*
-
-*\[ ] Live deployment is verified when authorized.*
-
-*\[ ] Documentation is complete.*
-
-*\[ ] Architecture diagrams are accurate.*
-
-*\[ ] Screenshots reflect the real application.*
-
-*\[ ] Performance results are reproducible.*
-
-*\[ ] Interview preparation guide is complete.*
-
-*\[ ] Resume bullets are factually supported.*
-
-
-
-*At the end, provide a final report containing:*
-
-
-
-*1. What was implemented.*
-
-*2. What was tested.*
-
-*3. What passed.*
-
-*4. What failed.*
-
-*5. What remains blocked.*
-
-*6. How to run the application locally.*
-
-*7. How to access the deployed application.*
-
-*8. How to maintain the application.*
-
-*9. How to demonstrate it to recruiters.*
-
-*10. What I should study before an interview.*
-
-
-
-*Do not declare the project complete if important acceptance*
-
-*criteria remain outstanding.*
-
-
-
-*Begin now by inspecting the workspace and existing repository.*
-
-*Create the implementation plan and immediately start executing it.*
-
+_Create the implementation plan and immediately start executing it._

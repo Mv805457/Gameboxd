@@ -39,6 +39,7 @@ jobs:
       DIRECT_URL: postgresql://gamelog:gamelog@localhost:5432/gamelog_test?schema=public
       TEST_DATABASE_URL: postgresql://gamelog:gamelog@localhost:5432/gamelog_test?schema=public
       ACCESS_TOKEN_SECRET: ci-only-secret-with-more-than-thirty-two-characters
+      REDIS_URL: redis://localhost:6379
       WEB_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v6

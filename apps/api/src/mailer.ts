@@ -19,10 +19,17 @@ export function createMailer(): Mailer {
   async function send(email: string, subject: string, path: string, token: string) {
     const url = new URL(path, config.WEB_ORIGIN);
     url.searchParams.set('token', token);
-    await transport.sendMail({ from: config.MAIL_FROM, to: email, subject, text: `${subject}\n\n${url.toString()}\n\nIf you did not request this, you can ignore this email.` });
+    await transport.sendMail({
+      from: config.MAIL_FROM,
+      to: email,
+      subject,
+      text: `${subject}\n\n${url.toString()}\n\nIf you did not request this, you can ignore this email.`,
+    });
   }
   return {
-    sendVerification: (email, token) => send(email, 'Verify your GameLog email', '/verify-email', token),
-    sendPasswordReset: (email, token) => send(email, 'Reset your GameLog password', '/reset-password', token),
+    sendVerification: (email, token) =>
+      send(email, 'Verify your GameLog email', '/verify-email', token),
+    sendPasswordReset: (email, token) =>
+      send(email, 'Reset your GameLog password', '/reset-password', token),
   };
 }

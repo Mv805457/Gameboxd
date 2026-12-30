@@ -24,7 +24,11 @@ export const config = environment.parse(process.env);
 if (config.NODE_ENV === 'production' && config.WEB_ORIGIN.startsWith('http://')) {
   throw new Error('WEB_ORIGIN must use HTTPS in production');
 }
-if (config.NODE_ENV === 'production' && config.ACCESS_TOKEN_SECRET === 'replace-with-a-long-random-secret-at-least-32-characters') {
+if (
+  config.NODE_ENV === 'production' &&
+  config.ACCESS_TOKEN_SECRET === 'replace-with-a-long-random-secret-at-least-32-characters'
+) {
   throw new Error('Set a unique ACCESS_TOKEN_SECRET in production');
 }
-if (config.TEST_CATALOG === 'true' && config.NODE_ENV !== 'test') throw new Error('The synthetic catalogue is available only in test mode');
+if (config.TEST_CATALOG === 'true' && config.NODE_ENV !== 'test')
+  throw new Error('The synthetic catalogue is available only in test mode');

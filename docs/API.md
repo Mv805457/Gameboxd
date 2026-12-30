@@ -22,19 +22,19 @@ Deletions typically return `204 No Content`.
 
 ## Implemented Endpoint Groups
 
-| Group | Base Path | Notes |
-| --- | --- | --- |
-| Health | `/health`, `/ready` | Liveness and DB (+ optional Redis) readiness |
-| Authentication | `/auth` | Register, verify, resend, login, refresh, logout, logout-all, forgot/reset, change-password, sessions list/revoke, delete account (`DELETE /auth/me`) |
-| Games | `/games` | RAWG proxy with timeout, retry, in-flight dedupe, and optional Redis cache-aside |
-| Library & Journal | `/library` | 7 statuses, optimistic `version` concurrency, play session CRUD, totals derived from sessions |
-| Collections | `/collections`, `/users/:username/collections` | Custom lists with `PRIVATE` / `FOLLOWERS` / `PUBLIC` visibility and shareable URLs |
-| Reviews & Comments | `/reviews`, `/comments` | Half-star ratings (1–10), sorting (`recent`, `liked`, `highest`, `lowest`), spoilers, likes, threaded replies |
-| Social & Feed | `/users`, `/social`, `/feed` | Profile privacy, search, follow requests, mutual status, followers/following lists, blocking, cursor-paginated feed |
-| Notifications | `/notifications` | Persisted inbox, unread count, cursor pagination, mark read / read-all + Socket.IO hints |
-| Recommendations | `/recommendations` | Content-based genre cosine similarity with diversity penalty and evidence-backed explanations |
-| Analytics & Exports | `/analytics` | Summary counts, timezone-aware activity ranges, rating distribution, JSON & CSV exports |
-| Moderation & Admin | `/reports`, `/admin` | User reports, RBAC-protected queue, suspension/restoration, content removal, audit log |
+| Group               | Base Path                                      | Notes                                                                                                                                                 |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health              | `/health`, `/ready`                            | Liveness and DB (+ optional Redis) readiness                                                                                                          |
+| Authentication      | `/auth`                                        | Register, verify, resend, login, refresh, logout, logout-all, forgot/reset, change-password, sessions list/revoke, delete account (`DELETE /auth/me`) |
+| Games               | `/games`                                       | RAWG proxy with timeout, retry, in-flight dedupe, and optional Redis cache-aside                                                                      |
+| Library & Journal   | `/library`                                     | 7 statuses, optimistic `version` concurrency, play session CRUD, totals derived from sessions                                                         |
+| Collections         | `/collections`, `/users/:username/collections` | Custom lists with `PRIVATE` / `FOLLOWERS` / `PUBLIC` visibility and shareable URLs                                                                    |
+| Reviews & Comments  | `/reviews`, `/comments`                        | Half-star ratings (1–10), sorting (`recent`, `liked`, `highest`, `lowest`), spoilers, likes, threaded replies                                         |
+| Social & Feed       | `/users`, `/social`, `/feed`                   | Profile privacy, search, follow requests, mutual status, followers/following lists, blocking, cursor-paginated feed                                   |
+| Notifications       | `/notifications`                               | Persisted inbox, unread count, cursor pagination, mark read / read-all + Socket.IO hints                                                              |
+| Recommendations     | `/recommendations`                             | Content-based genre cosine similarity with diversity penalty and evidence-backed explanations                                                         |
+| Analytics & Exports | `/analytics`                                   | Summary counts, timezone-aware activity ranges, rating distribution, JSON & CSV exports                                                               |
+| Moderation & Admin  | `/reports`, `/admin`                           | User reports, RBAC-protected queue, suspension/restoration, content removal, audit log                                                                |
 
 ## Notes
 

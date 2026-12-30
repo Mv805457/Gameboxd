@@ -8,19 +8,19 @@ Build a modular monolith in a pnpm workspace. Deliver working, tested vertical s
 
 ## Milestones
 
-| Phase | Scope | Exit evidence |
-| --- | --- | --- |
-| 0 | Audit and planning | Repository and environment inspected; decisions documented |
-| 1 | Workspace | Locked dependencies, strict TypeScript, lint, test and build commands |
-| 2 | Data | PostgreSQL schema, constraints, migration and isolated test setup |
-| 3 | Identity | Registration, verification, login, rotating sessions, recovery and authorization tests |
-| 4 | UI foundation | Responsive accessible navigation, forms, themes and states |
-| 5–7 | Discovery, library, journal | Provider-backed discovery and durable personal tracking |
-| 8–10 | Reviews, social, notifications | Ownership/privacy enforcement and persisted notifications |
-| 11–13 | Recommendations, analytics, moderation | Explainable ranking, real aggregations and protected administration |
-| 14–16 | Reliability and tests | Cache/worker failure handling, security review, unit/integration/E2E coverage |
-| 17–20 | Operations | Containers, CI, deployment instructions and reproducible local benchmarks |
-| 21–24 | Polish and handoff | Optional features, verified screenshots, learning materials and final acceptance |
+| Phase | Scope                                  | Exit evidence                                                                          |
+| ----- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| 0     | Audit and planning                     | Repository and environment inspected; decisions documented                             |
+| 1     | Workspace                              | Locked dependencies, strict TypeScript, lint, test and build commands                  |
+| 2     | Data                                   | PostgreSQL schema, constraints, migration and isolated test setup                      |
+| 3     | Identity                               | Registration, verification, login, rotating sessions, recovery and authorization tests |
+| 4     | UI foundation                          | Responsive accessible navigation, forms, themes and states                             |
+| 5–7   | Discovery, library, journal            | Provider-backed discovery and durable personal tracking                                |
+| 8–10  | Reviews, social, notifications         | Ownership/privacy enforcement and persisted notifications                              |
+| 11–13 | Recommendations, analytics, moderation | Explainable ranking, real aggregations and protected administration                    |
+| 14–16 | Reliability and tests                  | Cache/worker failure handling, security review, unit/integration/E2E coverage          |
+| 17–20 | Operations                             | Containers, CI, deployment instructions and reproducible local benchmarks              |
+| 21–24 | Polish and handoff                     | Optional features, verified screenshots, learning materials and final acceptance       |
 
 ## Guardrails
 

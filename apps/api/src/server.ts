@@ -20,8 +20,15 @@ async function shutdown() {
   if (stopping) return;
   stopping = true;
   setTimeout(() => process.exit(1), 10_000).unref();
-  try { await realtime.close(); await cache.close(); await db.$disconnect(); process.exit(0); }
-  catch (error) { logger.error({ err: error }, 'Shutdown failed'); process.exit(1); }
+  try {
+    await realtime.close();
+    await cache.close();
+    await db.$disconnect();
+    process.exit(0);
+  } catch (error) {
+    logger.error({ err: error }, 'Shutdown failed');
+    process.exit(1);
+  }
 }
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);

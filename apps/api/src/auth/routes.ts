@@ -5,12 +5,33 @@ import { config } from '../config';
 import type { Mailer } from '../mailer';
 import { requireAuth } from '../security';
 import { AppError } from '../errors';
-import { createAuthService, changePasswordSchema, deleteAccountSchema, emailOnlySchema, loginSchema, registerSchema, resetSchema, tokenSchema, usernameQuerySchema } from './service';
+import {
+  createAuthService,
+  changePasswordSchema,
+  deleteAccountSchema,
+  emailOnlySchema,
+  loginSchema,
+  registerSchema,
+  resetSchema,
+  tokenSchema,
+  usernameQuerySchema,
+} from './service';
 import { realtimeEvents } from '../realtime/events';
 
 const cookieName = 'gamelog_refresh';
-const cookieOptions: CookieOptions = { httpOnly: true, secure: config.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1/auth' };
-const publicUserSelect = { id: true, email: true, username: true, displayName: true, role: true } as const;
+const cookieOptions: CookieOptions = {
+  httpOnly: true,
+  secure: config.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/api/v1/auth',
+};
+const publicUserSelect = {
+  id: true,
+  email: true,
+  username: true,
+  displayName: true,
+  role: true,
+} as const;
 
 export function authRoutes(db: PrismaClient, mailer: Mailer) {
   const router = Router();
@@ -61,17 +82,27 @@ export function authRoutes(db: PrismaClient, mailer: Mailer) {
     res.status(204).end();
   });
   router.post('/logout-all', requireAuth(db), async (req, res) => {
-    await db.session.updateMany({ where: { userId: req.auth!.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await db.session.updateMany({
+      where: { userId: req.auth!.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
     realtimeEvents.emit('user-sessions-revoked', req.auth!.userId);
     res.clearCookie(cookieName, cookieOptions);
     res.status(204).end();
   });
   router.get('/me', requireAuth(db), async (req, res) => {
-    const user = await db.user.findUniqueOrThrow({ where: { id: req.auth!.userId }, select: publicUserSelect });
+    const user = await db.user.findUniqueOrThrow({
+      where: { id: req.auth!.userId },
+      select: publicUserSelect,
+    });
     res.json({ data: user });
   });
   router.post('/change-password', requireAuth(db), async (req, res) => {
-    await auth.changePassword(req.auth!.userId, req.auth!.sessionId, changePasswordSchema.parse(req.body));
+    await auth.changePassword(
+      req.auth!.userId,
+      req.auth!.sessionId,
+      changePasswordSchema.parse(req.body),
+    );
     res.json({ data: { message: 'Password updated. Other devices have been signed out.' } });
   });
   router.get('/sessions', requireAuth(db), async (req, res) => {

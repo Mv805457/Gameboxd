@@ -18,7 +18,19 @@ import { ErrorNotice, GameSkeletons } from '../components';
 import type { Game } from '../types';
 
 const auth = vi.hoisted(() => ({
-  user: { id: 'u1', username: 'tester', displayName: 'Tester', email: 't@example.test', role: 'USER' } as { id: string; username: string; displayName: string | null; email: string; role: string } | null,
+  user: {
+    id: 'u1',
+    username: 'tester',
+    displayName: 'Tester',
+    email: 't@example.test',
+    role: 'USER',
+  } as {
+    id: string;
+    username: string;
+    displayName: string | null;
+    email: string;
+    role: string;
+  } | null,
   accessToken: 'token',
   loading: false,
   call: vi.fn(),
@@ -31,7 +43,10 @@ const auth = vi.hoisted(() => ({
 
 vi.mock('../auth', () => ({ useAuth: () => auth }));
 
-function renderWith(ui: ReactNode, { route = '/', path = '/' }: { route?: string; path?: string } = {}) {
+function renderWith(
+  ui: ReactNode,
+  { route = '/', path = '/' }: { route?: string; path?: string } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -45,13 +60,31 @@ function renderWith(ui: ReactNode, { route = '/', path = '/' }: { route?: string
 }
 
 const game: Game = {
-  externalId: 42, name: 'Synthetic Game', slug: 'synthetic', coverUrl: null, released: null,
-  externalRating: null, description: null, website: null, genres: [{ id: 1, name: 'Adventure', slug: 'adventure' }],
-  platforms: [], developers: [], publishers: [], tags: [], screenshots: [], stores: [],
+  externalId: 42,
+  name: 'Synthetic Game',
+  slug: 'synthetic',
+  coverUrl: null,
+  released: null,
+  externalRating: null,
+  description: null,
+  website: null,
+  genres: [{ id: 1, name: 'Adventure', slug: 'adventure' }],
+  platforms: [],
+  developers: [],
+  publishers: [],
+  tags: [],
+  screenshots: [],
+  stores: [],
 };
 
 function defaultUser() {
-  auth.user = { id: 'u1', username: 'tester', displayName: 'Tester', email: 't@example.test', role: 'USER' };
+  auth.user = {
+    id: 'u1',
+    username: 'tester',
+    displayName: 'Tester',
+    email: 't@example.test',
+    role: 'USER',
+  };
 }
 
 afterEach(() => cleanup());
@@ -77,14 +110,33 @@ describe('shared components', () => {
 
 describe('Library page', () => {
   const entry = {
-    id: 'e1', status: 'PLAYING' as const, version: 1, totalMinutes: 30, ratingHalf: null, favorite: false,
-    visibility: 'PRIVATE' as const, platform: null, notes: null, startedAt: null, completedAt: null, replayCount: 0,
+    id: 'e1',
+    status: 'PLAYING' as const,
+    version: 1,
+    totalMinutes: 30,
+    ratingHalf: null,
+    favorite: false,
+    visibility: 'PRIVATE' as const,
+    platform: null,
+    notes: null,
+    startedAt: null,
+    completedAt: null,
+    replayCount: 0,
     game: { id: 'g1', rawgId: 42, name: 'Synthetic Game', coverUrl: null, releasedAt: null },
   };
   function mockLibrary() {
     auth.call.mockImplementation((path: string) => {
-      if (path.startsWith('/library?')) return Promise.resolve({ items: [entry], total: 1, page: 1, hasNext: false });
-      if (path === '/analytics/summary') return Promise.resolve({ played: 1, completed: 0, completionPercentage: 0, totalMinutes: 30, averageRating: null, counts: { PLAYING: 1 } });
+      if (path.startsWith('/library?'))
+        return Promise.resolve({ items: [entry], total: 1, page: 1, hasNext: false });
+      if (path === '/analytics/summary')
+        return Promise.resolve({
+          played: 1,
+          completed: 0,
+          completionPercentage: 0,
+          totalMinutes: 30,
+          averageRating: null,
+          counts: { PLAYING: 1 },
+        });
       if (path.startsWith('/library/')) return Promise.reject(new Error('Update failed'));
       return Promise.resolve({});
     });
@@ -117,14 +169,17 @@ describe('Discover page', () => {
     const calls: string[] = [];
     auth.call.mockImplementation((path: string) => {
       calls.push(path);
-      if (path.includes('search=Portal')) return Promise.resolve({ count: 1, results: [game], hasNext: false });
+      if (path.includes('search=Portal'))
+        return Promise.resolve({ count: 1, results: [game], hasNext: false });
       if (path.includes('search=Fail')) return Promise.reject(new Error('Catalogue offline'));
       return Promise.resolve({ count: 0, results: [], hasNext: false });
     });
     const user = userEvent.setup();
     renderWith(<Discover />);
     await user.type(screen.getByLabelText('Search games'), 'Portal');
-    await waitFor(() => expect(calls.some((path) => path.includes('search=Portal'))).toBe(true), { timeout: 3000 });
+    await waitFor(() => expect(calls.some((path) => path.includes('search=Portal'))).toBe(true), {
+      timeout: 3000,
+    });
     expect(await screen.findByText('Synthetic Game')).toBeTruthy();
 
     await user.clear(screen.getByLabelText('Search games'));
@@ -136,11 +191,26 @@ describe('Discover page', () => {
 describe('Reviews page', () => {
   it('reveals spoilers and submits a review', async () => {
     const review = {
-      id: 'r1', userId: 'u2', ratingHalf: 9, body: 'Hidden spoiler body', spoiler: true, createdAt: new Date().toISOString(),
-      user: { id: 'u2', username: 'peer', displayName: 'Peer' }, _count: { likes: 0, comments: 0 }, likedByMe: false,
+      id: 'r1',
+      userId: 'u2',
+      ratingHalf: 9,
+      body: 'Hidden spoiler body',
+      spoiler: true,
+      createdAt: new Date().toISOString(),
+      user: { id: 'u2', username: 'peer', displayName: 'Peer' },
+      _count: { likes: 0, comments: 0 },
+      likedByMe: false,
     };
     auth.call.mockImplementation((path: string, options?: { method?: string }) => {
-      if (path.startsWith('/reviews?')) return Promise.resolve({ items: [review], average: 4.5, count: 1, distribution: { 9: 1 }, page: 1, hasNext: false });
+      if (path.startsWith('/reviews?'))
+        return Promise.resolve({
+          items: [review],
+          average: 4.5,
+          count: 1,
+          distribution: { 9: 1 },
+          page: 1,
+          hasNext: false,
+        });
       if (path === '/reviews' && options?.method === 'PUT') return Promise.resolve(review);
       return Promise.resolve({});
     });
@@ -152,19 +222,45 @@ describe('Reviews page', () => {
     expect(screen.getByText('Hidden spoiler body')).toBeTruthy();
     await user.type(screen.getByLabelText('Your review'), 'My new review');
     await user.click(screen.getByRole('button', { name: 'Publish review' }));
-    await waitFor(() => expect(auth.call).toHaveBeenCalledWith('/reviews', expect.objectContaining({ method: 'PUT' })));
+    await waitFor(() =>
+      expect(auth.call).toHaveBeenCalledWith(
+        '/reviews',
+        expect.objectContaining({ method: 'PUT' }),
+      ),
+    );
   });
 });
 
 describe('Analytics page', () => {
   it('renders summary metrics and triggers CSV export', async () => {
     auth.call.mockImplementation((path: string) => {
-      if (path === '/analytics/summary') return Promise.resolve({
-        played: 2, completed: 1, dropped: 0, backlog: 1, completionPercentage: 50, totalMinutes: 90, averageRating: 4.5, counts: { COMPLETED: 1, WISHLIST: 1 },
-        favoriteGenres: [{ name: 'Adventure', count: 1 }], topPlatforms: [{ platform: 'PC', minutes: 90 }],
-        mostPlayedGames: [{ name: 'Synthetic Game', rawgId: 42, minutes: 90 }], reviewActivity: { reviews: 1, likesReceived: 2, commentsReceived: 1 },
-      });
-      if (path.startsWith('/analytics/activity')) return Promise.resolve({ from: '2026-01-01', to: '2026-12-31', timeZone: 'UTC', daily: [], monthly: [], totalMinutes: 90, sessions: 2, longestStreak: 1, ratingDistribution: [{ ratingHalf: 9, count: 1 }] });
+      if (path === '/analytics/summary')
+        return Promise.resolve({
+          played: 2,
+          completed: 1,
+          dropped: 0,
+          backlog: 1,
+          completionPercentage: 50,
+          totalMinutes: 90,
+          averageRating: 4.5,
+          counts: { COMPLETED: 1, WISHLIST: 1 },
+          favoriteGenres: [{ name: 'Adventure', count: 1 }],
+          topPlatforms: [{ platform: 'PC', minutes: 90 }],
+          mostPlayedGames: [{ name: 'Synthetic Game', rawgId: 42, minutes: 90 }],
+          reviewActivity: { reviews: 1, likesReceived: 2, commentsReceived: 1 },
+        });
+      if (path.startsWith('/analytics/activity'))
+        return Promise.resolve({
+          from: '2026-01-01',
+          to: '2026-12-31',
+          timeZone: 'UTC',
+          daily: [],
+          monthly: [],
+          totalMinutes: 90,
+          sessions: 2,
+          longestStreak: 1,
+          ratingDistribution: [{ ratingHalf: 9, count: 1 }],
+        });
       return Promise.resolve({});
     });
     const user = userEvent.setup();
@@ -173,7 +269,9 @@ describe('Analytics page', () => {
     expect(screen.getByText('Adventure')).toBeTruthy();
     expect(screen.getByText('PC')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
-    await waitFor(() => expect(auth.download).toHaveBeenCalledWith('/analytics/library.csv', 'gamelog-library.csv'));
+    await waitFor(() =>
+      expect(auth.download).toHaveBeenCalledWith('/analytics/library.csv', 'gamelog-library.csv'),
+    );
   });
 
   it('shows a sign-in gate when signed out', () => {
@@ -190,7 +288,13 @@ describe('Admin and Settings pages', () => {
   });
 
   it('renders the admin overview for administrators', async () => {
-    auth.user = { id: 'a1', username: 'admin', displayName: 'Admin', email: 'a@example.test', role: 'ADMIN' };
+    auth.user = {
+      id: 'a1',
+      username: 'admin',
+      displayName: 'Admin',
+      email: 'a@example.test',
+      role: 'ADMIN',
+    };
     auth.call.mockImplementation((path: string) => {
       if (path === '/admin/overview') return Promise.resolve({ users: 5, games: 7, reviews: 3 });
       if (path.startsWith('/admin/reports')) return Promise.resolve([]);
@@ -203,7 +307,16 @@ describe('Admin and Settings pages', () => {
 
   it('lists active sessions and the delete account form in settings', async () => {
     auth.call.mockImplementation((path: string) => {
-      if (path === '/auth/sessions') return Promise.resolve([{ id: 's1', userAgent: 'Test Browser', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(), isCurrent: true }]);
+      if (path === '/auth/sessions')
+        return Promise.resolve([
+          {
+            id: 's1',
+            userAgent: 'Test Browser',
+            createdAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 86400000).toISOString(),
+            isCurrent: true,
+          },
+        ]);
       return Promise.resolve({});
     });
     renderWith(<Settings />);
@@ -216,13 +329,27 @@ describe('Admin and Settings pages', () => {
 describe('Notifications and Collections pages', () => {
   it('renders notification descriptions including mentions', async () => {
     auth.call.mockImplementation((path: string) => {
-      if (path.startsWith('/notifications')) return Promise.resolve({
-        items: [
-          { id: 'n1', kind: 'MENTION', readAt: null, createdAt: new Date().toISOString(), actor: { id: 'u2', username: 'peer', displayName: 'Peer' } },
-          { id: 'n2', kind: 'FOLLOW', readAt: null, createdAt: new Date().toISOString(), actor: { id: 'u3', username: 'other', displayName: null } },
-        ],
-        unreadCount: 2, nextCursor: null,
-      });
+      if (path.startsWith('/notifications'))
+        return Promise.resolve({
+          items: [
+            {
+              id: 'n1',
+              kind: 'MENTION',
+              readAt: null,
+              createdAt: new Date().toISOString(),
+              actor: { id: 'u2', username: 'peer', displayName: 'Peer' },
+            },
+            {
+              id: 'n2',
+              kind: 'FOLLOW',
+              readAt: null,
+              createdAt: new Date().toISOString(),
+              actor: { id: 'u3', username: 'other', displayName: null },
+            },
+          ],
+          unreadCount: 2,
+          nextCursor: null,
+        });
       return Promise.resolve({});
     });
     renderWith(<Notifications />);
@@ -242,9 +369,18 @@ describe('GameDetail page', () => {
     auth.call.mockImplementation((path: string) => {
       if (path === '/games/42') return Promise.resolve(game);
       if (path === '/games/42/similar') return Promise.resolve({ results: [] });
-      if (path.startsWith('/library?')) return Promise.resolve({ items: [], total: 0, page: 1, hasNext: false });
+      if (path.startsWith('/library?'))
+        return Promise.resolve({ items: [], total: 0, page: 1, hasNext: false });
       if (path === '/collections') return Promise.resolve([]);
-      if (path.startsWith('/reviews?')) return Promise.resolve({ items: [], average: null, count: 0, distribution: {}, page: 1, hasNext: false });
+      if (path.startsWith('/reviews?'))
+        return Promise.resolve({
+          items: [],
+          average: null,
+          count: 0,
+          distribution: {},
+          page: 1,
+          hasNext: false,
+        });
       return Promise.resolve({});
     });
     renderWith(<GameDetail />, { route: '/games/42', path: '/games/:id' });

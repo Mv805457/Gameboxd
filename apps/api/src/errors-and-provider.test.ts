@@ -39,11 +39,21 @@ describe('errorHandler', () => {
     expect(r2.statusCode).toBe(404);
 
     const r3 = mockRes();
-    errorHandler(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: '6' }), req, r3 as never, next);
+    errorHandler(
+      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: '6' }),
+      req,
+      r3 as never,
+      next,
+    );
     expect(r3.statusCode).toBe(409);
 
     const r4 = mockRes();
-    errorHandler(new Prisma.PrismaClientKnownRequestError('ser', { code: 'P2034', clientVersion: '6' }), req, r4 as never, next);
+    errorHandler(
+      new Prisma.PrismaClientKnownRequestError('ser', { code: 'P2034', clientVersion: '6' }),
+      req,
+      r4 as never,
+      next,
+    );
     expect(r4.statusCode).toBe(409);
 
     const syntaxErr = new SyntaxError('bad json') as SyntaxError & { body: string };
@@ -59,7 +69,9 @@ describe('errorHandler', () => {
     const r7 = mockRes();
     errorHandler(new Error('boom'), req, r7 as never, next);
     expect(r7.statusCode).toBe(500);
-    expect(r7.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.', requestId: 'req-1' } });
+    expect(r7.body).toEqual({
+      error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.', requestId: 'req-1' },
+    });
   });
 });
 
@@ -73,7 +85,10 @@ describe('RAWG provider', () => {
   it('fails closed with 503 when RAWG_API_KEY is missing', async () => {
     config.RAWG_API_KEY = '';
     const provider = createRawgProvider();
-    await expect(provider.list({ page: '1' })).rejects.toMatchObject({ status: 503, code: 'GAME_PROVIDER_UNCONFIGURED' });
+    await expect(provider.list({ page: '1' })).rejects.toMatchObject({
+      status: 503,
+      code: 'GAME_PROVIDER_UNCONFIGURED',
+    });
   });
 
   it('maps list/detail responses, retries 5xx, and handles 404 and invalid payloads', async () => {
@@ -97,18 +112,31 @@ describe('RAWG provider', () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response('err', { status: 500 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ count: 1, next: null, results: [raw] }), { status: 200 }));
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ count: 1, next: null, results: [raw] }), { status: 200 }),
+      );
     const page = await provider.list({ search: 'portal' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(page.results[0]).toMatchObject({ externalId: 42, name: 'Portal', platforms: ['PC'], developers: ['Valve'] });
+    expect(page.results[0]).toMatchObject({
+      externalId: 42,
+      name: 'Portal',
+      platforms: ['PC'],
+      developers: ['Valve'],
+    });
 
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(raw), { status: 200 }));
     expect((await provider.detail(42)).name).toBe('Portal');
 
     fetchMock.mockResolvedValueOnce(new Response('missing', { status: 404 }));
-    await expect(provider.detail(999)).rejects.toMatchObject({ status: 404, code: 'GAME_NOT_FOUND' });
+    await expect(provider.detail(999)).rejects.toMatchObject({
+      status: 404,
+      code: 'GAME_NOT_FOUND',
+    });
 
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ bad: true }), { status: 200 }));
-    await expect(provider.detail(42)).rejects.toMatchObject({ status: 502, code: 'GAME_PROVIDER_INVALID_RESPONSE' });
+    await expect(provider.detail(42)).rejects.toMatchObject({
+      status: 502,
+      code: 'GAME_PROVIDER_INVALID_RESPONSE',
+    });
   });
 });

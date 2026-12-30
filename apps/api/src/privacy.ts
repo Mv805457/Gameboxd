@@ -4,7 +4,15 @@ import { Prisma } from '@prisma/client';
 export function visibleUser(viewer?: string): Prisma.UserWhereInput {
   return {
     suspendedAt: null,
-    OR: viewer ? [{ isPrivate: false }, { id: viewer }, { followers: { some: { followerId: viewer, status: 'ACCEPTED' } } }] : [{ isPrivate: false }],
-    ...(viewer ? { blocks: { none: { blockedId: viewer } }, blockedBy: { none: { blockerId: viewer } } } : {}),
+    OR: viewer
+      ? [
+          { isPrivate: false },
+          { id: viewer },
+          { followers: { some: { followerId: viewer, status: 'ACCEPTED' } } },
+        ]
+      : [{ isPrivate: false }],
+    ...(viewer
+      ? { blocks: { none: { blockedId: viewer } }, blockedBy: { none: { blockerId: viewer } } }
+      : {}),
   };
 }

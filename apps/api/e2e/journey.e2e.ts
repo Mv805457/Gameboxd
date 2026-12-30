@@ -3,9 +3,12 @@ import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? 'postgresql://gamelog:gamelog@localhost:55432/gamelog_test?schema=public';
+const databaseUrl =
+  process.env.TEST_DATABASE_URL ??
+  'postgresql://gamelog:gamelog@localhost:55432/gamelog_test?schema=public';
 const database = new URL(databaseUrl);
-if (!['localhost', '127.0.0.1'].includes(database.hostname) || !database.pathname.endsWith('_test')) throw new Error('The browser journey requires a local test database.');
+if (!['localhost', '127.0.0.1'].includes(database.hostname) || !database.pathname.endsWith('_test'))
+  throw new Error('The browser journey requires a local test database.');
 const db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
 const prefix = randomUUID().replaceAll('-', '').slice(0, 12);
 const email = `e2e-${prefix}@gamelog.test`;
@@ -16,12 +19,21 @@ const password = 'synthetic-password-for-test';
 
 test.afterAll(async () => {
   await db.user.deleteMany({ where: { email: { in: [email, secondEmail] } } });
-  await db.game.deleteMany({ where: { rawgId: 999000001, library: { none: {} }, reviews: { none: {} } } });
+  await db.game.deleteMany({
+    where: { rawgId: 999000001, library: { none: {} }, reviews: { none: {} } },
+  });
   await db.$disconnect();
 });
 
 test('completes the full 13-step SPEC 21D journey', async ({ page, request, browser }) => {
-  const socketReady = new Promise<void>((resolve) => page.on('websocket', (socket) => { if (socket.url().includes('/api/v1/socket.io')) socket.on('framereceived', (event) => { if (typeof event.payload === 'string' && event.payload.startsWith('40')) resolve(); }); }));
+  const socketReady = new Promise<void>((resolve) =>
+    page.on('websocket', (socket) => {
+      if (socket.url().includes('/api/v1/socket.io'))
+        socket.on('framereceived', (event) => {
+          if (typeof event.payload === 'string' && event.payload.startsWith('40')) resolve();
+        });
+    }),
+  );
 
   // Step 1: Register an account.
   await page.goto('/register');
@@ -34,12 +46,19 @@ test('completes the full 13-step SPEC 21D journey', async ({ page, request, brow
 
   // Step 2: Verify the account through Mailpit.
   let mail = '';
-  await expect.poll(async () => {
-    const response = await request.get(`http://127.0.0.1:8025/view/latest.txt?query=${encodeURIComponent(`to:${email}`)}`);
-    if (!response.ok()) return 0;
-    mail = await response.text();
-    return mail;
-  }, { timeout: 15_000 }).toBeTruthy();
+  await expect
+    .poll(
+      async () => {
+        const response = await request.get(
+          `http://127.0.0.1:8025/view/latest.txt?query=${encodeURIComponent(`to:${email}`)}`,
+        );
+        if (!response.ok()) return 0;
+        mail = await response.text();
+        return mail;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeTruthy();
   const link = mail.match(/http:\/\/127\.0\.0\.1:5174\/verify-email\?token=[A-Za-z0-9_-]+/)?.[0];
   expect(link).toBeTruthy();
   await page.goto(link!);
@@ -88,7 +107,9 @@ test('completes the full 13-step SPEC 21D journey', async ({ page, request, brow
   // Step 12 (verified before follow): View updated analytics with real data and both exports.
   await page.goto('/analytics');
   await expect(page.getByRole('heading', { name: 'Your insights.' })).toBeVisible();
-  await expect(page.locator('.stats-strip').filter({ hasText: 'TIME IN RANGE' })).toContainText('0.5h');
+  await expect(page.locator('.stats-strip').filter({ hasText: 'TIME IN RANGE' })).toContainText(
+    '0.5h',
+  );
   await expect(page.getByRole('img', { name: /Bar chart of monthly gaming hours/ })).toBeVisible();
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
@@ -102,18 +123,35 @@ test('completes the full 13-step SPEC 21D journey', async ({ page, request, brow
 
   // Step 10: Follow another test user.
   const headers = { 'X-GameLog-Request': '1', Origin: 'http://127.0.0.1:5174' };
-  const secondRegistration = await request.post('http://127.0.0.1:3101/api/v1/auth/register', { headers, data: { email: secondEmail, username: secondUsername, password } });
+  const secondRegistration = await request.post('http://127.0.0.1:3101/api/v1/auth/register', {
+    headers,
+    data: { email: secondEmail, username: secondUsername, password },
+  });
   expect(secondRegistration.status()).toBe(201);
   let secondMail = '';
-  await expect.poll(async () => {
-    const response = await request.get(`http://127.0.0.1:8025/view/latest.txt?query=${encodeURIComponent(`to:${secondEmail}`)}`);
-    if (!response.ok()) return '';
-    secondMail = await response.text();
-    return secondMail;
-  }, { timeout: 15_000 }).toContain('/verify-email?token=');
+  await expect
+    .poll(
+      async () => {
+        const response = await request.get(
+          `http://127.0.0.1:8025/view/latest.txt?query=${encodeURIComponent(`to:${secondEmail}`)}`,
+        );
+        if (!response.ok()) return '';
+        secondMail = await response.text();
+        return secondMail;
+      },
+      { timeout: 15_000 },
+    )
+    .toContain('/verify-email?token=');
   const secondToken = secondMail.match(/verify-email\?token=([A-Za-z0-9_-]+)/)?.[1];
   expect(secondToken).toBeTruthy();
-  expect((await request.post('http://127.0.0.1:3101/api/v1/auth/verify-email', { headers, data: { token: secondToken } })).status()).toBe(200);
+  expect(
+    (
+      await request.post('http://127.0.0.1:3101/api/v1/auth/verify-email', {
+        headers,
+        data: { token: secondToken },
+      })
+    ).status(),
+  ).toBe(200);
   const secondContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5174' });
   const secondPage = await secondContext.newPage();
   await secondPage.goto('/login');
@@ -136,5 +174,7 @@ test('completes the full 13-step SPEC 21D journey', async ({ page, request, brow
 
   // Step 13: Log out.
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true }),
+  ).toBeVisible();
 });

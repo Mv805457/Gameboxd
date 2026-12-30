@@ -16,9 +16,9 @@ gamelog:v1:<namespace>:<canonical-params>
 
 Parameters are sorted alphabetically so `?page=2&ordering=-rating` and `?ordering=-rating&page=2` share the same slot. Parameter strings longer than 120 characters are hashed with SHA-256 (first 24 hex characters) to keep Redis keys bounded.
 
-| Namespace | Example TTL | Purpose |
-| --- | --- | --- |
-| `games:list` | 300s (5 min) | Discovery/search pages from RAWG |
+| Namespace      | Example TTL   | Purpose                            |
+| -------------- | ------------- | ---------------------------------- |
+| `games:list`   | 300s (5 min)  | Discovery/search pages from RAWG   |
 | `games:detail` | 900s (15 min) | Individual game metadata from RAWG |
 
 ## Failure & Timeout Controls

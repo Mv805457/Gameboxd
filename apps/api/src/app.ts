@@ -27,22 +27,41 @@ import { moderationRoutes, reportRoutes } from './moderation/routes';
 import { collectionRoutes, userCollectionRoutes } from './collections/routes';
 import type { CacheStore } from './cache';
 
-export function createApp(db: PrismaClient, mailer: Mailer, provider: GameProvider = config.TEST_CATALOG === 'true' ? createFixtureProvider() : createRawgProvider(), cache?: CacheStore) {
+export function createApp(
+  db: PrismaClient,
+  mailer: Mailer,
+  provider: GameProvider = config.TEST_CATALOG === 'true'
+    ? createFixtureProvider()
+    : createRawgProvider(),
+  cache?: CacheStore,
+) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(pinoHttp({
-    level: config.NODE_ENV === 'test' ? 'silent' : 'info',
-    genReqId: () => randomUUID(),
-    redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers.set-cookie'],
-  }));
-  app.use((req, res, next) => { res.setHeader('X-Request-Id', String(req.id)); next(); });
+  app.use(
+    pinoHttp({
+      level: config.NODE_ENV === 'test' ? 'silent' : 'info',
+      genReqId: () => randomUUID(),
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers.set-cookie'],
+    }),
+  );
+  app.use((req, res, next) => {
+    res.setHeader('X-Request-Id', String(req.id));
+    next();
+  });
   app.use(helmet());
   app.use((req, _res, next) => {
     const origin = req.get('origin');
-    if (origin && origin !== config.WEB_ORIGIN) return next(new AppError(403, 'ORIGIN_FORBIDDEN', 'Origin is not allowed.'));
+    if (origin && origin !== config.WEB_ORIGIN)
+      return next(new AppError(403, 'ORIGIN_FORBIDDEN', 'Origin is not allowed.'));
     next();
   });
-  app.use(cors({ origin: config.WEB_ORIGIN, credentials: true, allowedHeaders: ['Content-Type', 'Authorization', 'X-GameLog-Request'] }));
+  app.use(
+    cors({
+      origin: config.WEB_ORIGIN,
+      credentials: true,
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-GameLog-Request'],
+    }),
+  );
   app.use(express.json({ limit: '32kb' }));
   app.use(cookieParser());
   app.use('/api/v1', (req, _res, next) => {
@@ -53,18 +72,51 @@ export function createApp(db: PrismaClient, mailer: Mailer, provider: GameProvid
   });
   app.get('/api/v1/health', (_req, res) => res.json({ data: { status: 'ok' } }));
   app.get('/api/v1/openapi.json', (_req, res) => res.json(openapi));
-  app.use('/api/v1/docs', helmet.contentSecurityPolicy({ directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'] } }), swaggerUi.serve, swaggerUi.setup(openapi, { swaggerOptions: { withCredentials: true } }));
+  app.use(
+    '/api/v1/docs',
+    helmet.contentSecurityPolicy({
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+      },
+    }),
+    swaggerUi.serve,
+    swaggerUi.setup(openapi, { swaggerOptions: { withCredentials: true } }),
+  );
   app.get('/api/v1/ready', async (_req, res) => {
-    try { await db.$queryRaw`SELECT 1`; } catch { throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.'); }
+    try {
+      await db.$queryRaw`SELECT 1`;
+    } catch {
+      throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.');
+    }
     const redis = cache ? await cache.ping() : 'disabled';
     res.json({ data: { status: 'ready', database: 'connected', redis } });
   });
-  const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.NODE_ENV === 'test' ? 10_000 : 600, standardHeaders: 'draft-7', legacyHeaders: false });
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: config.NODE_ENV === 'test' ? 10_000 : 600,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+  });
   app.use('/api/v1', (req, res, next) => {
-    if (req.path === '/health' || req.path === '/ready') { next(); return; }
+    if (req.path === '/health' || req.path === '/ready') {
+      next();
+      return;
+    }
     apiLimiter(req, res, next);
   });
-  app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: config.NODE_ENV === 'test' ? 1000 : 60, standardHeaders: 'draft-7', legacyHeaders: false }), authRoutes(db, mailer));
+  app.use(
+    '/api/v1/auth',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: config.NODE_ENV === 'test' ? 1000 : 60,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+    }),
+    authRoutes(db, mailer),
+  );
   app.use('/api/v1/games', gameRoutes(provider, cache));
   app.use('/api/v1/library', libraryRoutes(db, provider));
   app.use('/api/v1/analytics', analyticsRoutes(db));
@@ -79,11 +131,17 @@ export function createApp(db: PrismaClient, mailer: Mailer, provider: GameProvid
   app.use('/api/v1/feed', feedRoutes(db));
   app.use('/api/v1/reports', reportRoutes(db));
   app.get('/api/v1/admin/overview', requireAuth(db), requireRole('ADMIN'), async (_req, res) => {
-    const [users, games, reviews] = await Promise.all([db.user.count(), db.game.count(), db.review.count()]);
+    const [users, games, reviews] = await Promise.all([
+      db.user.count(),
+      db.game.count(),
+      db.review.count(),
+    ]);
     res.json({ data: { users, games, reviews } });
   });
   app.use('/api/v1/admin', moderationRoutes(db));
-  app.use((_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'This resource was not found.')));
+  app.use((_req, _res, next) =>
+    next(new AppError(404, 'NOT_FOUND', 'This resource was not found.')),
+  );
   app.use(errorHandler);
   return app;
 }

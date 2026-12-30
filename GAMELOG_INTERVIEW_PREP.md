@@ -7,14 +7,17 @@ All answers below describe **what is actually implemented in this repository** a
 ## 1. Elevator Pitches
 
 ### 30-Second Introduction
+
 > “GameLog is a full-stack social gaming platform built with React, TypeScript, Express, Prisma, PostgreSQL, Redis, and Socket.IO. Players track their gaming library and play sessions, write half-star reviews, curate public or private collections, follow friends with privacy and blocking controls, get real-time notifications, inspect timezone-aware analytics, and receive content-based recommendations. I focused heavily on production fundamentals: Argon2id auth with rotating refresh tokens and replay detection, optimistic concurrency, transactional writes, RBAC moderation, and automated PostgreSQL integration tests.”
 
 ### 60-Second Introduction
+
 > “I built GameLog as a modular monolith in a pnpm TypeScript monorepo. The frontend uses React 19, Vite, TanStack Query, React Router, and Recharts; the backend runs Express 5 with Zod validation, Prisma ORM, PostgreSQL, optional Redis cache-aside caching, and Socket.IO.
 >
 > Instead of stopping at CRUD, I solved real backend problems: session-backed JWTs paired with HttpOnly rotating refresh cookies that detect token reuse and revoke sessions; optimistic locking on library updates so two tabs cannot overwrite each other; derived playtime totals summed directly from session rows; composite unique keys and transactions to eliminate duplicate likes or library entries under concurrent requests; and a privacy-aware social feed that enforces blocks and private accounts inside database queries.”
 
 ### 2-Minute Technical Walkthrough
+
 1. **Architecture**: Modular monolith (`apps/web`, `apps/api`) with clear domain modules (`auth`, `games`, `library`, `collections`, `reviews`, `social`, `notifications`, `realtime`, `recommendations`, `analytics`, `moderation`).
 2. **Auth & Security**: Argon2id hashing, 15-minute signed HS256 access tokens held only in JS memory, 30-day rotating opaque refresh tokens stored as SHA-256 digests in PostgreSQL inside HttpOnly cookies, Origin + `X-GameLog-Request: 1` CSRF checks, Helmet headers, Pino redaction, rate limiting on auth routes.
 3. **Data Integrity**: 20 normalized PostgreSQL models managed by Prisma migrations. Key constraints prevent duplicates (`(userId, gameId)` on `LibraryEntry` and `Review`, composite PKs on `ReviewLike`, `Follow`, `Block`, `GameGenre`, `CollectionGame`).
@@ -136,6 +139,7 @@ All answers below describe **what is actually implemented in this repository** a
 Practice answering each in 2–4 sentences referencing the exact GameLog file:
 
 ### React & Frontend
+
 45. How does `React.lazy` + `Suspense` split bundles in `apps/web/src/App.tsx`?
 46. Why does `AuthProvider` keep `accessToken` in memory instead of `localStorage`?
 47. How does `AbortSignal` in TanStack Query prevent stale search race conditions?
@@ -154,6 +158,7 @@ Practice answering each in 2–4 sentences referencing the exact GameLog file:
 60. How does `window.location.href` sharing work for public collections in `Collections.tsx`?
 
 ### Express, Node.js & APIs
+
 61. Why `app.disable('x-powered-by')`?
 62. Order of Express middleware matters — what happens if `errorHandler` is mounted before routes?
 63. Express 5 async error forwarding vs Express 4 try/catch wrappers.
@@ -171,6 +176,7 @@ Practice answering each in 2–4 sentences referencing the exact GameLog file:
 75. How does API versioning (`/api/v1`) protect existing clients?
 
 ### Databases & SQL
+
 76. Explain 1NF, 2NF, 3NF using `Game`, `Genre`, and `GameGenre`.
 77. Why is `GameGenre` a junction table instead of a text array column?
 78. Explain ACID properties using a review submission + activity event transaction.
@@ -188,6 +194,7 @@ Practice answering each in 2–4 sentences referencing the exact GameLog file:
 90. Explain connection pooling and why serverless functions exhaust PostgreSQL connections quickly.
 
 ### Security & Networking
+
 91. Trace a full HTTPS request: DNS → TCP 3-way handshake → TLS handshake → HTTP → response.
 92. `HttpOnly`, `Secure`, and `SameSite=Lax` cookie attributes explained.
 93. Why does CORS exist, and why doesn't `curl` enforce CORS?
@@ -197,14 +204,15 @@ Practice answering each in 2–4 sentences referencing the exact GameLog file:
 97. What is timing-attack resistance and how does `dummyHash` in `auth/service.ts` help?
 98. What is horizontal privilege escalation (IDOR) and how does `where: { id, userId: req.auth!.userId }` block it?
 99. What is vertical privilege escalation and how does `requireRole('ADMIN')` block it?
-100. Why validate `req.params`, `req.query`, AND `req.body` with Zod?
-101. What is SSRF and why is URL validation / fixed upstream host (`https://api.rawg.io/api`) important?
-102. What is formula injection in CSV exports and how does `csvValue()` neutralize it?
-103. Why validate `WEB_ORIGIN` starts with `https://` in production (`config.ts`)?
-104. Why guard `TEST_CATALOG === 'true'` so it throws outside `NODE_ENV=test`?
-105. How does reverse proxying `/api` in Vite/Nginx avoid third-party cookie problems?
+100.  Why validate `req.params`, `req.query`, AND `req.body` with Zod?
+101.  What is SSRF and why is URL validation / fixed upstream host (`https://api.rawg.io/api`) important?
+102.  What is formula injection in CSV exports and how does `csvValue()` neutralize it?
+103.  Why validate `WEB_ORIGIN` starts with `https://` in production (`config.ts`)?
+104.  Why guard `TEST_CATALOG === 'true'` so it throws outside `NODE_ENV=test`?
+105.  How does reverse proxying `/api` in Vite/Nginx avoid third-party cookie problems?
 
 ### Data Structures & Algorithms
+
 106. Time complexity of cosine similarity for sparse genre vectors: O(|G|).
 107. Time complexity of building canonical cache keys: O(k log k) for k query params.
 108. How does longest-streak computation work on sorted unique active dates? O(n) linear scan.
@@ -215,6 +223,7 @@ Practice answering each in 2–4 sentences referencing the exact GameLog file:
 113. Why bound query page sizes (`max(40)`, `take: 100`)? Prevent memory and bandwidth exhaustion.
 
 ### DevOps, Testing & Operations
+
 114. Multi-stage Docker builds — why build in one stage and copy artifacts to a smaller runtime stage?
 115. Why run containers as non-root users?
 116. Why `pnpm install --frozen-lockfile` in CI?
@@ -223,23 +232,25 @@ Practice answering each in 2–4 sentences referencing the exact GameLog file:
 119. Why mock RAWG in automated tests instead of calling the live API?
 120. What does `docker compose down -v` destroy that `docker compose down` preserves?
 121. Explain blue/green vs rolling deployment and zero-downtime additive migrations.
-122. Why test backup *restores*, not just backup creation?
+122. Why test backup _restores_, not just backup creation?
 123. What metrics matter in a k6 load test (RPS, P50/P95/P99 latency, error rate, cache hit rate)?
 124. Difference between cache hit rate and origin offload ratio.
 125. CAP theorem applied to Redis cache (AP/ephemeral) vs PostgreSQL primary (CP/consistent).
 
 ### Behavioral & Project Ownership
-126. Tell me about a bug you discovered while testing. *(Reference the search/navigation race and Docker `127.0.0.1` web health probe fix documented in `PROGRESS.md`/`PROJECT_STATE.md`.)*
-127. Tell me about a security mistake you avoided. *(Never storing RAWG key in browser, never keeping JWTs in localStorage, never running synthetic catalog outside `NODE_ENV=test`.)*
-128. How do you handle incomplete third-party integrations? *(Fail fast with `503`, keep explicit attribution, use labeled test-only synthetic fixtures.)*
-129. What trade-off did you knowingly accept to ship? *(Process-local Socket.IO bus and auth rate limiter, single-tab refresh rotation, scheduled cleanup script instead of paid always-on worker.)*
-130. How do you verify your own code isn't lying? *(No fabricated metrics/screenshots, dedicated `_test` DB checks, `typecheck` + `lint` + `build` + Playwright E2E.)*
+
+126. Tell me about a bug you discovered while testing. _(Reference the search/navigation race and Docker `127.0.0.1` web health probe fix documented in `PROGRESS.md`/`PROJECT_STATE.md`.)_
+127. Tell me about a security mistake you avoided. _(Never storing RAWG key in browser, never keeping JWTs in localStorage, never running synthetic catalog outside `NODE_ENV=test`.)_
+128. How do you handle incomplete third-party integrations? _(Fail fast with `503`, keep explicit attribution, use labeled test-only synthetic fixtures.)_
+129. What trade-off did you knowingly accept to ship? _(Process-local Socket.IO bus and auth rate limiter, single-tab refresh rotation, scheduled cleanup script instead of paid always-on worker.)_
+130. How do you verify your own code isn't lying? _(No fabricated metrics/screenshots, dedicated `_test` DB checks, `typecheck` + `lint` + `build` + Playwright E2E.)_
 
 ---
 
 ## 4. System Design Evolution Exercise
 
 Sketch this whiteboard flow during interviews:
+
 ```text
 Client (React PWA on CDN)
    │ HTTPS (Same-site reverse proxy / custom domain)
@@ -251,4 +262,5 @@ Load Balancer / API Gateway
    │      └── External APIs (RAWG via circuit breaker, Cloudinary, SMTP, OAuth)
    └── Worker Pool (BullMQ: emails, release alerts, batch recs, analytics rollups)
 ```
+
 Emphasize which pieces are **implemented today** (single API + PostgreSQL + optional Redis cache + Socket.IO + cleanup script) versus **planned horizontal scale-out**.
