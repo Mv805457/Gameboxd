@@ -1,10 +1,12 @@
 # GameLog
 
-GameLog is a social gaming journal built as a production-style portfolio project: React 19 + TypeScript + Vite on the front, Express 5 + Prisma + PostgreSQL on the back, Redis cache, BullMQ worker, Socket.IO notifications, and a Docker-based local stack.
+**[GameLog live demo](https://gameboxd-plum.vercel.app/)** · [Sign in](https://gameboxd-plum.vercel.app/login) · [Screenshots](#screenshots)
 
-Local development, tests, screenshots, benchmarks, and deployment blueprints are complete. **Public deployment is prepared but not performed** because hosting accounts, provider credentials, and deployment authorization are not available in this workspace.
+GameLog is a social gaming journal. Search for a game, add it to your library, and log each play session. Write reviews, follow friends, and discover new games based on your favorites and the tastes of similar players.
 
-## Screenshots (actual app captures)
+Vercel hosts the React and TypeScript frontend, Render runs the Express API, and Neon hosts the PostgreSQL database. The [local Docker setup](#quick-start-with-docker) also runs Redis and a BullMQ worker for caching and scheduled jobs.
+
+## Screenshots
 
 All screenshots were captured by `scripts/ui-audit.mjs` against the local app with seeded test data. Full set: 16 pages × 6 viewports in `docs/screenshots/` (96 PNGs). Audit report: `docs/UI_AUDIT.md`.
 
@@ -28,7 +30,7 @@ Mobile examples: `docs/screenshots/discover-375x812.png`, `docs/screenshots/libr
 
 ## Features
 
-- **Auth and account**: email/password registration with Argon2id, email verification, resend, forgot/reset password, login, logout, logout-all, refresh rotation with replay detection, session listing/revocation, change password, account deletion (password or OAuth reauth), username availability, Google/GitHub OAuth login/link/reauth (mock-tested; live keys required), avatar and banner upload (Cloudinary or local fallback).
+- **Auth and account**: email/password registration with Argon2id, email verification, resend, forgot/reset password, login, logout, logout-all, refresh rotation with replay detection, session listing/revocation, change password, account deletion (password or OAuth reauth), username availability, Google/GitHub OAuth login/link/reauth, avatar and banner upload (Cloudinary or local fallback).
 - **Profiles and preferences**: bio, private profiles, favorite genres/platforms, notification preferences, mute/block/follow with private follow requests, followers/following lists, mutual indicator, user search.
 - **Discovery**: server-side RAWG proxy with timeout/retry/in-flight dedupe/optional Redis cache, advanced filters (rating range, developer, publisher, tags, dates, ordering), autocomplete, saved searches, search history, URL-synced filters, similar games, game details with metadata fallbacks.
 - **Library and journal**: 7 statuses, half-star ratings, favorites, notes, platform, start/completion dates, replay count, visibility, optimistic version concurrency, bulk status updates, sorting/filtering/search; play sessions with progress, milestones, editing/deleting; daily journal and calendar view with timezone handling.
@@ -114,8 +116,8 @@ See `docs/TESTING.md` for exact environment variables and test scope. Integratio
 
 ## Status and limits
 
-- Not deployed. No live demo URL, live-user counts, or production metrics are claimed.
-- Live RAWG, Google/GitHub OAuth, Cloudinary, and SMTP delivery are implemented but not verified with real credentials here.
-- Recommendation evaluation and benchmark data are synthetic/local and labelled as such.
+- The [live demo](https://gameboxd-plum.vercel.app/) offers Google and GitHub sign-in. Email verification and password resets use Resend in test mode, so only the Resend account owner can receive those emails.
+- The free demo runs without Redis or the background worker. Scheduled release alerts and cleanup jobs run in the full Docker setup.
+- The [recommendation evaluation](docs/RECOMMENDATION_ENGINE.md) and [performance benchmarks](docs/PERFORMANCE.md) use synthetic data from local tests.
 - Known engineering follow-ups: multi-instance Socket.IO adapter, cross-tab Web Locks refresh coordination, distributed rate limiting, persisted recommendation snapshots, k6 concurrency benchmark, automated accessibility checks.
 - Never commit real `.env` files or secrets. See `docs/SECURITY.md` and `docs/DEPLOYMENT_CHECKLIST.md`.
